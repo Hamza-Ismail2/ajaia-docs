@@ -47,6 +47,10 @@ export function createAutosaver<T>({
       try {
         await save(next.value);
       } catch {
+        if (!pending && !sending) {
+          failed = false; // Discarded in the meantime.
+          return true;
+        }
         failed = true;
         retrying = true;
         onStatus({ kind: "retrying" });
@@ -76,7 +80,7 @@ export function createAutosaver<T>({
       sending = null;
       failed = false;
     }
-    if (!pending) onStatus({ kind: "saved" });
+    onStatus(pending ? { kind: "saving", isSending: false } : { kind: "saved" });
     return true;
   }
 

@@ -10,12 +10,44 @@ type Options = {
  * Shows a new title at once and saves it. Renames go out one at a time, and a
  * failed one rolls back to the last title the server confirmed.
  */
-export function createRenamer(options: Options): {
-  /** Resolves to the title that ends up saved. */
-  rename: (title: string) => Promise<string>;
-  /** Takes over a title that arrived from the server. */
-  sync: (title: string) => void;
-} {
-  void options;
-  throw new Error("not implemented");
+export function createRenamer({ title, save, onTitle, onError }: Options) {
+  let confirmed = title;
+  let wanted: string | null = null;
+  let running: Promise<string> | null = null;
+
+  async function drain(): Promise<string> {
+    while (wanted !== null) {
+      const sending: string = wanted;
+      try {
+        await save(sending);
+        confirmed = sending;
+        if (wanted === sending) wanted = null;
+      } catch (error) {
+        if (wanted !== sending) continue; // A newer title replaces this one.
+        wanted = null;
+        onTitle(confirmed);
+        onError(error as Error);
+      }
+    }
+    running = null;
+    return confirmed;
+  }
+
+  return {
+    /** Resolves to the title that ends up saved. */
+    rename(next: string): Promise<string> {
+      if (next !== (wanted ?? confirmed)) {
+        wanted = next;
+        onTitle(next);
+        running ??= drain();
+      }
+      return running ?? Promise.resolve(confirmed);
+    },
+    /** Takes over a title that arrived from the server. */
+    sync(fromServer: string) {
+      if (wanted !== null) return;
+      confirmed = fromServer;
+      onTitle(fromServer);
+    },
+  };
 }
