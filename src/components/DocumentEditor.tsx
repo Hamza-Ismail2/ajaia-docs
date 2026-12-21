@@ -218,7 +218,7 @@ export function DocumentEditor({
         )}
         <EditorContent editor={editor} className="mt-6" />
       </main>
-      <WordCount editor={editor} />
+      {editor && <WordCount editor={editor} />}
     </>
   );
 }

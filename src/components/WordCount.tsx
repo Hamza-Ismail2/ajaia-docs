@@ -1,10 +1,11 @@
 import { useEditorState, type Editor } from "@tiptap/react";
 import { describeLength } from "@/lib/wordCount";
 
-export function WordCount({ editor }: { editor: Editor | null }) {
+/** Needs the editor from the start: a later one would only count once edited. */
+export function WordCount({ editor }: { editor: Editor }) {
   const length = useEditorState({
     editor,
-    selector: ({ editor }) => describeLength(editor?.getText() ?? ""),
+    selector: ({ editor }) => describeLength(editor.getText()),
   });
 
   return (
