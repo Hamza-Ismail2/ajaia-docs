@@ -1,4 +1,9 @@
-export type ErrorCode = "NOT_FOUND" | "FORBIDDEN" | "INVALID";
+export type ErrorCode =
+  | "INVALID"
+  | "UNAUTHENTICATED"
+  | "FORBIDDEN"
+  | "NOT_FOUND"
+  | "TOO_LARGE";
 
 export type Result<T> =
   | { ok: true; value: T }
