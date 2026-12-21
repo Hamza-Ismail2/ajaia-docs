@@ -24,7 +24,6 @@ const list = (type: "bulletList" | "orderedList", items: string[]) => ({
 const welcomeContent = {
   type: "doc",
   content: [
-    heading(1, "Welcome to Ajaia Docs"),
     paragraph(
       text("This document is owned by Alice and shared with Bob. Text can be "),
       text("bold", "bold"),
