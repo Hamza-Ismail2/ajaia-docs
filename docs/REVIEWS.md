@@ -102,3 +102,10 @@ Fixed:
 Deferred:
 - Text containing a NUL character, which only a direct API call can send, passes validation and probably ends in a generic error instead of a clear one.
 - If the user stays, a save already sent by the closing page can't be recalled. A very slow one could still land after a newer save.
+
+## 2026-12-21 — Phase 5 gate fixes (d645640..093eef5)
+Verdict: CHANGES_NEEDED, then resolved. The review covered only the three fixes from the manual gate. The follow-up fix was checked with tests and browser checks, not by another review.
+
+Fixed:
+- Must: typing only a space in the command palette hid most documents and selected "New document", so Enter could still create one.
+- Nit: moving the mouse over the search field while documents loaded counted as choosing an item, so nothing was selected afterwards.
