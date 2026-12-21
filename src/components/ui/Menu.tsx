@@ -21,6 +21,21 @@ type Props = {
   children: (close: () => void) => ReactNode;
 };
 
+// Closing is faster than opening, and nothing animates for keyboard users,
+// who repeat these actions the most.
+const popover = {
+  closed: (isInstant: boolean) => ({
+    opacity: 0,
+    scale: 0.96,
+    transition: { duration: isInstant ? 0 : 0.12 },
+  }),
+  open: (isInstant: boolean) => ({
+    opacity: 1,
+    scale: 1,
+    transition: { duration: isInstant ? 0 : 0.18 },
+  }),
+};
+
 const ITEMS = '[role^="menuitem"]:not(:disabled)';
 
 export function Menu({
@@ -32,6 +47,7 @@ export function Menu({
   children,
 }: Props) {
   const [isOpen, setIsOpen] = useState(false);
+  const [isInstant, setIsInstant] = useState(false);
   const root = useRef<HTMLDivElement>(null);
   const triggerId = useId();
 
@@ -39,7 +55,9 @@ export function Menu({
     if (!isOpen) return;
     root.current?.querySelector<HTMLElement>(ITEMS)?.focus();
     const closeOutside = (event: PointerEvent) => {
-      if (!root.current?.contains(event.target as Node)) setIsOpen(false);
+      if (root.current?.contains(event.target as Node)) return;
+      setIsInstant(false);
+      setIsOpen(false);
     };
     document.addEventListener("pointerdown", closeOutside);
     return () => document.removeEventListener("pointerdown", closeOutside);
@@ -67,7 +85,13 @@ export function Menu({
   };
 
   return (
-    <div ref={root} className="relative inline-flex" onKeyDown={onKeyDown}>
+    <div
+      ref={root}
+      className="relative inline-flex"
+      onKeyDownCapture={() => setIsInstant(true)}
+      onPointerDownCapture={() => setIsInstant(false)}
+      onKeyDown={onKeyDown}
+    >
       <button
         id={triggerId}
         type="button"
@@ -82,15 +106,16 @@ export function Menu({
       >
         {trigger}
       </button>
-      <AnimatePresence>
+      <AnimatePresence custom={isInstant}>
         {isOpen && (
           <motion.div
             role="menu"
             aria-label={label}
-            initial={{ opacity: 0, scale: 0.96 }}
-            animate={{ opacity: 1, scale: 1 }}
-            exit={{ opacity: 0, scale: 0.96 }}
-            transition={{ duration: 0.15 }}
+            custom={isInstant}
+            variants={popover}
+            initial="closed"
+            animate="open"
+            exit="closed"
             style={{ transformOrigin: align === "end" ? "top right" : "top left" }}
             className={`absolute top-full z-40 mt-1 min-w-44 overscroll-contain rounded-lg bg-bg p-1 shadow-pop ${
               align === "end" ? "right-0" : "left-0"

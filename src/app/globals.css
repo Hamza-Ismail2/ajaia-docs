@@ -188,27 +188,29 @@
   }
 }
 
-/* Dialog */
+/* Dialog: closes faster than it opens. */
 dialog.app-dialog {
   opacity: 0;
   scale: 0.98;
   transition:
-    opacity 240ms var(--ease-out),
-    scale 240ms var(--ease-out),
-    overlay 240ms allow-discrete,
-    display 240ms allow-discrete;
+    opacity 160ms var(--ease-out),
+    scale 160ms var(--ease-out),
+    overlay 160ms allow-discrete,
+    display 160ms allow-discrete;
 }
 dialog.app-dialog[open] {
   opacity: 1;
   scale: 1;
+  transition-duration: 240ms;
 }
 dialog.app-dialog::backdrop {
   background: rgb(0 0 0 / 0.2);
   opacity: 0;
-  transition: opacity 240ms var(--ease-out);
+  transition: opacity 160ms var(--ease-out);
 }
 dialog.app-dialog[open]::backdrop {
   opacity: 1;
+  transition-duration: 240ms;
 }
 @starting-style {
   dialog.app-dialog[open] {
