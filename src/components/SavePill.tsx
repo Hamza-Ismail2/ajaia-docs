@@ -8,7 +8,7 @@ import type { SaveStatus } from "@/lib/autosave";
 const SETTLE_MS = 2000;
 
 const formatTime = (date: Date) =>
-  date.toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" });
+  date.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" });
 
 /** One pill that resizes smoothly between save states. */
 export function SavePill({

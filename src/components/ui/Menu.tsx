@@ -117,7 +117,7 @@ export function Menu({
             animate="open"
             exit="closed"
             style={{ transformOrigin: align === "end" ? "top right" : "top left" }}
-            className={`absolute top-full z-40 mt-1 min-w-44 overscroll-contain rounded-lg bg-bg p-1 shadow-pop ${
+            className={`absolute top-full z-40 mt-1 w-max min-w-44 overscroll-contain rounded-lg bg-bg p-1 shadow-pop ${
               align === "end" ? "right-0" : "left-0"
             }`}
           >
@@ -130,7 +130,7 @@ export function Menu({
 }
 
 export const menuItemClass =
-  "flex h-8 w-full items-center gap-2 rounded-md px-2 text-left outline-offset-0 hover:bg-hover focus-visible:bg-hover";
+  "flex h-8 w-full items-center gap-2 rounded-md px-2 text-left whitespace-nowrap outline-offset-0 hover:bg-hover focus-visible:bg-hover";
 
 export function MenuItem({ className = "", ...props }: ComponentProps<"button">) {
   return (

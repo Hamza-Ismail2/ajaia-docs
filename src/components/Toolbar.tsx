@@ -81,7 +81,7 @@ export function Toolbar({ editor }: { editor: Editor | null }) {
                 if (level) run().setHeading({ level }).run();
                 else run().setParagraph().run();
               }}
-              className={`${menuItemClass} w-56`}
+              className={`${menuItemClass} min-w-60`}
             >
               <span className={`flex-1 ${className}`}>{label}</span>
               {current.label === label ? (
