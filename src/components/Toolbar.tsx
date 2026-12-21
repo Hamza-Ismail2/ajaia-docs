@@ -53,8 +53,8 @@ export function Toolbar({ editor }: { editor: Editor | null }) {
       aria-label="Formatting"
       className="mx-auto flex h-10 w-full max-w-[728px] items-center gap-0.5 px-4"
     >
-      <ToolButton icon={Undo2} label="Undo" shortcut="Mod+Z" disabled={!state?.canUndo} onClick={() => run().undo().run()} />
-      <ToolButton icon={Redo2} label="Redo" shortcut="Mod+Shift+Z" disabled={!state?.canRedo} onClick={() => run().redo().run()} />
+      <ToolButton icon={Undo2} label="Undo" shortcut="Mod+Z" disabled={isLoading || !state?.canUndo} onClick={() => run().undo().run()} />
+      <ToolButton icon={Redo2} label="Redo" shortcut="Mod+Shift+Z" disabled={isLoading || !state?.canRedo} onClick={() => run().redo().run()} />
       <Divider />
       <Menu
         label={`Text style: ${current.label}`}

@@ -193,7 +193,8 @@ export function DocumentEditor({
               {title}
             </h1>
             <p className="mt-1 text-meta text-muted">
-              Shared by {doc.ownerName} · You can edit
+              Shared by {doc.ownerName}
+              {!isRejected && " · You can edit"}
             </p>
           </>
         )}
