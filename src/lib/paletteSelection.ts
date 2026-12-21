@@ -10,6 +10,9 @@ const nothing = () => `nothing-${++count}`;
 /** The newest document, never an action: Enter must not create one by accident. */
 export const startingSelection = (documents: Recent) => documents?.[0]?.id ?? nothing();
 
+/** Spaces on their own aren't a search. The list would treat them as one. */
+export const searchText = (typed: string) => (typed.trim() ? typed : "");
+
 /** What to select when the list proposes an item, by itself or for the user. */
 export const nextSelection = (
   id: string,

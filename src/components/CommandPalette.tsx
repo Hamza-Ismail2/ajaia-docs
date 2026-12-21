@@ -8,7 +8,7 @@ import { flushSync } from "react-dom";
 import { api } from "@/lib/api";
 import { runCommand, useCommand } from "@/lib/commands";
 import { useNewDocument } from "@/lib/newDocument";
-import { nextSelection, startingSelection } from "@/lib/paletteSelection";
+import { nextSelection, searchText, startingSelection } from "@/lib/paletteSelection";
 import type { DocumentSummary } from "@/server/repo";
 import type { SessionUser } from "@/server/session";
 import { useImport } from "./ImportButton";
@@ -142,13 +142,14 @@ export function CommandPalette({
     action();
   };
 
-  const search = (next: string) => {
+  const search = (typed: string) => {
+    const next = searchText(typed);
     hasMoved.current = false;
     setQuery(next);
-    if (!next.trim()) setSelected(startingSelection(loaded));
+    if (!next) setSelected(startingSelection(loaded));
   };
 
-  const isSearching = query.trim() !== "";
+  const isSearching = query !== "";
   const listed = (loaded ?? []).slice(0, isSearching ? undefined : RECENT_COUNT);
 
   return (
@@ -180,8 +181,8 @@ export function CommandPalette({
                 hasMoved.current = true;
               }
             }}
-            onPointerMoveCapture={() => {
-              hasMoved.current = true;
+            onPointerMoveCapture={(event) => {
+              if ((event.target as Element).closest("[cmdk-item]")) hasMoved.current = true;
             }}
           >
             <Command.Input
