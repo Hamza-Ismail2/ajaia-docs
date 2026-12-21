@@ -32,7 +32,7 @@ The [README](README.md#try-it-in-2-minutes) has a short walkthrough using all th
 | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | Design, access rules, testing, tradeoffs |
 | [docs/AI_WORKFLOW.md](docs/AI_WORKFLOW.md) | How AI was used, what was changed, how it was checked |
 | [docs/AI_LOG.md](docs/AI_LOG.md) | Notes on AI output, written during the build |
-| [docs/REVIEWS.md](docs/REVIEWS.md) | Findings from five reviews and what was done about each |
+| [docs/REVIEWS.md](docs/REVIEWS.md) | Findings from six reviews and what was done about each |
 | [docs/HANDOVER.md](docs/HANDOVER.md) | The build brief given to the coding agent |
 | [docs/UI.md](docs/UI.md) | The UI design spec |
 

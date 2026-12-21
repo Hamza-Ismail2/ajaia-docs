@@ -92,3 +92,13 @@ Deferred:
 Rejected:
 - Showing `[www.x.com](http://www.x.com)` once: the address differs from the text, and no address may be dropped.
 - Smarter file names ("e-mail" becomes "E mail"): harmless, and the title is easy to change.
+
+## 2026-12-21 — End-of-release check (cbf7263..60aeb53, then 28f417a)
+Two rounds by fresh reviewers who weren't given the earlier findings. Round 1: CHANGES_NEEDED. Round 2, on the fix only: CLEAN.
+
+Fixed:
+- Must: if the user chose to stay when the browser asked about leaving, a stored copy of the text could overwrite newer saved text after a refresh within ten seconds. The fix for the title made this reachable.
+
+Deferred:
+- Text containing a NUL character, which only a direct API call can send, passes validation and probably ends in a generic error instead of a clear one.
+- If the user stays, a save already sent by the closing page can't be recalled. A very slow one could still land after a newer save.

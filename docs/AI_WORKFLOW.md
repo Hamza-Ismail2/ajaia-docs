@@ -63,7 +63,7 @@ The agent also disagreed with some review findings. Each one is in REVIEWS.md wi
 ## How it was verified
 
 - **Failing tests first.** Server logic has a `(red)` test commit before the code that passes it. To see them: `git log --oneline --grep="(red)"`. Some of these commits also contain stubs or interfaces, so that the tests fail on behaviour.
-- **Five independent reviews.**
+- **Six independent reviews.**
 
   | Review | Verdict |
   |---|---|
@@ -72,6 +72,7 @@ The agent also disagreed with some review findings. Each one is in REVIEWS.md wi
   | Phase 3, sharing | SHIP WITH FIXES |
   | Phase 4, import | BLOCK, then resolved |
   | Final, everything since the scaffold | SHIP WITH FIXES, then resolved |
+  | End of release, everything again | CHANGES_NEEDED, then CLEAN |
 
   All "must fix" findings were fixed. Deferred and rejected findings are listed in REVIEWS.md.
 - **Browser checks.** At the end of each phase the agent drove the app in Chrome, including on the live site. The checks covered cut-off requests, refreshes while typing and expired sign-in.
@@ -84,7 +85,7 @@ TODO(me): add what you tested at the Phase 0 to 3 gates, or delete this line.
 - **The browser check scripts are not in the repo.** They ran from a scratch folder, so a reviewer can't rerun them.
 - **Not everything was test-first.** Autosave and relative times got their tests after the code. React components, route handlers and the database queries have no unit tests. [ARCHITECTURE.md](ARCHITECTURE.md#testing) lists what checks them instead.
 - **Reviews missed things.** Four reviews missed the lost title before the final one found it. The engineer found the wrapped style menu after the restyle review, and the import title and link problems after the Phase 4 review.
-- **The fixes from the final review did not get another full review.** They were checked with tests and browser checks.
+- **Fixes caused new bugs twice.** The fix for the lost title let an older copy of the text overwrite a newer one; the end-of-release review caught it. The fix for letters lost after pressing Enter in the title added an empty line; rerunning every browser check caught it.
 - **One crash is unexplained.** A browser tab crashed once during a local check. Six repeats on the live site passed, and memory stayed flat in the same scenario.
 
 ## What I would do differently
