@@ -1,7 +1,7 @@
 import type { ComponentProps } from "react";
 
 const variants = {
-  primary: "bg-accent text-white hover:bg-accent/90",
+  primary: "bg-accent text-white hover:bg-[color-mix(in_srgb,var(--accent),black_8%)]",
   secondary: "border border-line bg-bg hover:bg-hover",
   ghost: "text-muted hover:bg-hover hover:text-ink",
 };

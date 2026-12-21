@@ -64,7 +64,7 @@ export function HoldToDelete({ onDelete }: { onDelete: () => void }) {
       onBlur={cancel}
       className={`${menuItemClass} relative touch-none overflow-hidden text-danger-text transition-[scale] select-none motion-safe:data-[holding=true]:scale-[0.98]`}
     >
-      <span aria-hidden className="hold-fill absolute inset-0 bg-danger/20" />
+      <span aria-hidden className="hold-fill absolute inset-0 bg-danger-soft" />
       <Trash2 size={16} strokeWidth={1.75} className="relative" />
       <span className="relative">Hold to delete</span>
     </button>

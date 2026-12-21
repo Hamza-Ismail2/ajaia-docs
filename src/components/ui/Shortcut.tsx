@@ -16,7 +16,7 @@ export function Shortcut({ keys }: { keys: string }) {
   const isMac = useIsMac();
   const parts = keys.split("+");
   return (
-    <kbd className="font-mono text-[11px] opacity-70">
+    <kbd className="font-mono text-[11px]">
       {isMac
         ? parts.map((key) => macKeys[key] ?? key).join("")
         : parts.map((key) => (key === "Mod" ? "Ctrl" : key)).join("+")}

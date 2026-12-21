@@ -55,7 +55,11 @@ export function Tooltip({
           }`}
         >
           {label}
-          {shortcut && <Shortcut keys={shortcut} />}
+          {shortcut && (
+            <span className="opacity-70">
+              <Shortcut keys={shortcut} />
+            </span>
+          )}
         </span>
       )}
     </span>

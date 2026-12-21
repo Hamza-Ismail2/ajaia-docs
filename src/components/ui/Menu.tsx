@@ -3,6 +3,7 @@
 import { AnimatePresence, motion } from "motion/react";
 import {
   useEffect,
+  useId,
   useRef,
   useState,
   type ComponentProps,
@@ -32,7 +33,7 @@ export function Menu({
 }: Props) {
   const [isOpen, setIsOpen] = useState(false);
   const root = useRef<HTMLDivElement>(null);
-  const button = useRef<HTMLButtonElement>(null);
+  const triggerId = useId();
 
   useEffect(() => {
     if (!isOpen) return;
@@ -44,12 +45,16 @@ export function Menu({
     return () => document.removeEventListener("pointerdown", closeOutside);
   }, [isOpen]);
 
+  const close = () => {
+    setIsOpen(false);
+    document.getElementById(triggerId)?.focus();
+  };
+
   const onKeyDown = (event: KeyboardEvent) => {
     if (!isOpen) return;
     if (event.key === "Escape") {
       event.stopPropagation();
-      setIsOpen(false);
-      button.current?.focus();
+      close();
     }
     if (event.key === "Tab") setIsOpen(false);
     if (event.key === "ArrowDown" || event.key === "ArrowUp") {
@@ -64,13 +69,15 @@ export function Menu({
   return (
     <div ref={root} className="relative inline-flex" onKeyDown={onKeyDown}>
       <button
-        ref={button}
+        id={triggerId}
         type="button"
         aria-label={label}
         aria-haspopup="menu"
         aria-expanded={isOpen}
         disabled={disabled}
         onClick={() => setIsOpen((open) => !open)}
+        // A key still held from a menu item must not reopen the menu.
+        onKeyDown={(event) => event.repeat && event.preventDefault()}
         className={triggerClassName}
       >
         {trigger}
@@ -89,7 +96,7 @@ export function Menu({
               align === "end" ? "right-0" : "left-0"
             }`}
           >
-            {children(() => setIsOpen(false))}
+            {children(close)}
           </motion.div>
         )}
       </AnimatePresence>
