@@ -184,6 +184,25 @@
     opacity 160ms var(--ease-out) 120ms;
 }
 
+/* Import toast: real progress, then a moving bar while converting. */
+.import-bar {
+  transform-origin: left;
+  transition: transform 120ms linear;
+}
+.import-bar[data-converting="true"] {
+  width: 40%;
+  transition: none;
+  animation: slide 1s linear infinite;
+}
+@keyframes slide {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(250%);
+  }
+}
+
 @keyframes fade-in {
   from {
     opacity: 0;
@@ -253,6 +272,10 @@ dialog.app-dialog[open]::backdrop {
   .save-line[data-state] {
     transform: none;
     transition: opacity 160ms;
+  }
+  .import-bar[data-converting="true"] {
+    width: 100%;
+    animation: pulse-dot 1.2s ease-in-out infinite;
   }
   dialog.app-dialog,
   dialog.app-dialog[open] {

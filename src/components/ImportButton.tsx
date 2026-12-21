@@ -1,0 +1,119 @@
+"use client";
+
+import { useRouter } from "nextjs-toploader/app";
+import { useRef, useState } from "react";
+import { toast } from "sonner";
+import { checkImportFile, IMPORT_EXTENSIONS } from "@/lib/importRules";
+import { uploadImport } from "@/lib/uploadImport";
+import { Button } from "./ui/Button";
+
+export function ImportButton({ asText = false }: { asText?: boolean }) {
+  const router = useRouter();
+  const input = useRef<HTMLInputElement>(null);
+  const [isImporting, setIsImporting] = useState(false);
+
+  const importFile = async (file: File) => {
+    const check = checkImportFile(file);
+    if (!check.ok) {
+      toast.error(`Couldn't import ${file.name}. ${check.message}`);
+      return;
+    }
+
+    setIsImporting(true);
+    const id = toast(<ImportProgress name={file.name} sent={0} />, {
+      duration: Infinity,
+    });
+    try {
+      const document = await uploadImport(file, (sent) =>
+        toast(<ImportProgress name={file.name} sent={sent} />, {
+          id,
+          duration: Infinity,
+        }),
+      );
+      const open = () => router.push(`/documents/${document.id}`);
+      toast(`Imported ${file.name}`, {
+        id,
+        duration: 4000,
+        action: { label: "Open", onClick: open },
+      });
+      open();
+    } catch (error) {
+      toast.error(`Couldn't import ${file.name}. ${(error as Error).message}`, {
+        id,
+        duration: 6000,
+      });
+    } finally {
+      setIsImporting(false);
+    }
+  };
+
+  const choose = () => input.current?.click();
+
+  return (
+    <>
+      <input
+        ref={input}
+        type="file"
+        hidden
+        aria-label="File to import"
+        accept={IMPORT_EXTENSIONS.join(",")}
+        onChange={(event) => {
+          const file = event.target.files?.[0];
+          event.target.value = ""; // Lets the same file be chosen again.
+          if (file) void importFile(file);
+        }}
+      />
+      {asText ? (
+        <button
+          type="button"
+          disabled={isImporting}
+          onClick={choose}
+          className="rounded-sm font-medium text-ink underline decoration-line-strong underline-offset-4 hover:decoration-ink disabled:opacity-50"
+        >
+          import a .txt or .md file
+        </button>
+      ) : (
+        <Button
+          disabled={isImporting}
+          onClick={choose}
+          aria-describedby="import-hint"
+          className="w-24"
+        >
+          {isImporting ? "Importing…" : "Import"}
+        </Button>
+      )}
+    </>
+  );
+}
+
+/** Toast content: the real share uploaded, then a wait of unknown length. */
+function ImportProgress({ name, sent }: { name: string; sent: number }) {
+  const isConverting = sent === 1;
+  const percent = Math.round(sent * 100);
+  return (
+    <div className="w-64">
+      <div className="flex justify-between gap-3">
+        <span className="truncate">
+          {isConverting ? "Converting…" : `Uploading ${name}`}
+        </span>
+        {!isConverting && (
+          <span aria-hidden className="tabular-nums">
+            {percent}%
+          </span>
+        )}
+      </div>
+      <div
+        role="progressbar"
+        aria-label={`Importing ${name}`}
+        aria-valuenow={isConverting ? undefined : percent}
+        className="mt-1.5 mb-0.5 h-0.5 overflow-hidden rounded-full bg-white/20"
+      >
+        <div
+          data-converting={isConverting}
+          style={{ transform: isConverting ? undefined : `scaleX(${sent})` }}
+          className="import-bar h-full bg-white"
+        />
+      </div>
+    </div>
+  );
+}

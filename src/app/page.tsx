@@ -1,4 +1,5 @@
 import { DocumentList } from "@/components/DocumentList";
+import { ImportButton } from "@/components/ImportButton";
 import { NewDocumentButton } from "@/components/NewDocumentButton";
 import { SignInPicker } from "@/components/SignInPicker";
 import { UserMenu } from "@/components/UserMenu";
@@ -21,6 +22,10 @@ export default async function HomePage() {
       <header className="flex h-14 items-center justify-between border-b border-line px-4">
         <span className="font-semibold tracking-[-0.01em]">Ajaia Docs</span>
         <div className="flex items-center gap-3">
+          <span id="import-hint" className="text-meta text-muted">
+            .txt or .md, up to 1 MB
+          </span>
+          <ImportButton />
           <NewDocumentButton />
           <UserMenu user={user} />
         </div>

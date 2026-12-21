@@ -10,6 +10,7 @@ import { api } from "@/lib/api";
 import { useRename } from "@/lib/useRename";
 import { MAX_TITLE_LENGTH } from "@/lib/validation";
 import type { DocumentSummary } from "@/server/repo";
+import { ImportButton } from "./ImportButton";
 import { NewDocumentButton } from "./NewDocumentButton";
 import { RelativeTime } from "./RelativeTime";
 import { Avatar } from "./ui/Avatar";
@@ -65,7 +66,8 @@ export function DocumentList({ documents, isShared = false, now }: Props) {
             "Nothing shared with you yet."
           ) : (
             <>
-              No documents yet. <NewDocumentButton asText />
+              No documents yet. <NewDocumentButton asText /> or{" "}
+              <ImportButton asText />.
             </>
           )}
         </p>
