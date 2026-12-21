@@ -248,6 +248,11 @@ describe("markdownToContent", () => {
     expectEditorCanOpen(result);
   });
 
+  it("keeps the indentation of a code block", () => {
+    const result = markdownToContent("```\nif a:\n    b\n```");
+    expect(blocksOf(result)).toEqual([["paragraph", "if a:\n    b"]]);
+  });
+
   it("keeps HTML inside a code block as literal text", () => {
     const code = "<b>x</b>\n<script>y()</script>";
     const result = markdownToContent(`\`\`\`html\n${code}\n\`\`\``);
@@ -427,4 +432,20 @@ describe("importDocument", () => {
     expect(await importAs(name, bytes)).toEqual(failure);
     expect(await ownedByAlice()).toEqual([]);
   });
+
+  it("returns INVALID for Markdown nested too deeply to convert", async () => {
+    expect(await importAs("a.md", `${">".repeat(20_000)} x`)).toEqual(
+      failsWith("INVALID", "This file is nested too deeply to import."),
+    );
+    expect(await ownedByAlice()).toEqual([]);
+  });
+
+  it("rejects a huge list without spending seconds converting it", async () => {
+    const started = performance.now();
+    expect(await importAs("a.md", "- item\n".repeat(30_000))).toMatchObject({
+      ok: false,
+      error: "TOO_LARGE",
+    });
+    expect(performance.now() - started).toBeLessThan(2_000);
+  }, 30_000);
 });
