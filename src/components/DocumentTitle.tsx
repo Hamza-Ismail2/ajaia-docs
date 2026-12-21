@@ -35,7 +35,8 @@ export function DocumentTitle({ doc }: { doc: DocumentView }) {
         body: { title },
       });
       setSaved(result.title);
-      setDraft(result.title);
+      // Keep anything typed since the request was sent.
+      setDraft((current) => (current === draft ? result.title : current));
       // Drops cached pages, so going back doesn't show the old title.
       router.refresh();
     } catch (cause) {
