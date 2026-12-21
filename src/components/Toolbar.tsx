@@ -43,7 +43,11 @@ export function Toolbar({ editor }: { editor: Editor | null }) {
       },
   });
 
-  const run = () => editor!.chain().focus();
+  const run = () => {
+    // At once, because TipTap's own focus waits a frame and typing would be lost.
+    editor!.view.focus();
+    return editor!.chain().focus();
+  };
   const isLoading = !editor;
   const current = textStyles.find(({ level }) => level === (state?.level ?? null))!;
 

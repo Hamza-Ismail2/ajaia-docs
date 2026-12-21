@@ -96,6 +96,7 @@ export function DocumentTitle({
       onKeyDown={(event) => {
         // Enter can also confirm a character from an input method.
         if (event.key !== "Enter" || event.nativeEvent.isComposing) return;
+        event.preventDefault(); // Or Enter would also act on the text that gets focus.
         event.currentTarget.blur(); // Saves the title.
         onEnter();
       }}
