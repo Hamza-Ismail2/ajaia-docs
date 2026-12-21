@@ -1,1 +1,38 @@
 @import "tailwindcss";
+
+/* Document text. Tailwind's reset removes heading and list styles. */
+.doc-content {
+  min-height: 65vh;
+  padding: 3rem 4rem;
+  line-height: 1.65;
+  overflow-wrap: anywhere;
+  outline: none;
+}
+.doc-content > * + * {
+  margin-top: 0.75em;
+}
+.doc-content h1,
+.doc-content h2,
+.doc-content h3 {
+  font-weight: 600;
+  line-height: 1.25;
+}
+.doc-content h1 {
+  font-size: 1.875rem;
+}
+.doc-content h2 {
+  font-size: 1.5rem;
+}
+.doc-content h3 {
+  font-size: 1.2rem;
+}
+.doc-content ul,
+.doc-content ol {
+  padding-left: 1.5rem;
+}
+.doc-content ul {
+  list-style: disc;
+}
+.doc-content ol {
+  list-style: decimal;
+}
