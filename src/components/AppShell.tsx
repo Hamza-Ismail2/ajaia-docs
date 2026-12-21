@@ -23,6 +23,8 @@ export function AppShell({ children }: { children: ReactNode }) {
       {children}
       <Toaster
         position="bottom-center"
+        // Older toasts of another height would show their text around the new one.
+        visibleToasts={1}
         style={{ fontFamily: "inherit" }}
         toastOptions={{
           unstyled: true,
