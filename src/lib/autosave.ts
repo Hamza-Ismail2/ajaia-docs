@@ -93,5 +93,9 @@ export function createAutosaver<T>({
     /** The newest value the server hasn't confirmed, if any. */
     unsaved: () => pending ?? sending,
     hasFailed: () => failed,
+    /** Whether the page can close and leave the last save to the browser. */
+    canHandOff: (): boolean => {
+      throw new Error("not implemented");
+    },
   };
 }

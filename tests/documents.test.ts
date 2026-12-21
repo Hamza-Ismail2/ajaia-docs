@@ -205,6 +205,15 @@ describe("updateDocument", () => {
     await expectRefused(alice.id, input, "INVALID");
   });
 
+  it("returns NOT_FOUND if the document is deleted while it is being updated", async () => {
+    const doc = await repo.findById(docId);
+    await repo.delete(docId);
+    const racing: DocumentRepo = { ...repo, findById: async () => doc };
+    expect(await updateDocument(racing, alice.id, docId, { content: edited })).toMatchObject(
+      failsWith("NOT_FOUND"),
+    );
+  });
+
   it("ignores an ownerId in the input", async () => {
     const input = { title: "Roadmap", ownerId: carol.id };
     expect(await updateDocument(repo, alice.id, docId, input)).toMatchObject({ ok: true });
@@ -224,6 +233,13 @@ describe("deleteDocument", () => {
   ])("returns %s and keeps the document for %s", async (error, _, userId) => {
     expect(await deleteDocument(repo, userId, docId)).toMatchObject(failsWith(error));
     expect(await repo.findById(docId)).not.toBeNull();
+  });
+
+  it("succeeds if the document is deleted twice at the same time", async () => {
+    const doc = await repo.findById(docId);
+    await repo.delete(docId);
+    const racing: DocumentRepo = { ...repo, findById: async () => doc };
+    expect(await deleteDocument(racing, alice.id, docId)).toMatchObject({ ok: true });
   });
 
   it("returns NOT_FOUND for an unknown id", async () => {
