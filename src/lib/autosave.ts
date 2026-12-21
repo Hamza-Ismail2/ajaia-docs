@@ -9,14 +9,12 @@ type Options<T> = {
   retryDelayMs?: number;
 };
 
-export type Autosaver<T> = ReturnType<typeof createAutosaver<T>>;
-
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 /**
- * Debounced saving with one request in flight at a time, so an older save can
- * never land after a newer one. A failed save is retried once with the latest
- * value, then kept as unsaved until the next change or an explicit flush.
+ * Debounced saving with one request in flight at a time, so its own saves can't
+ * land out of order. A failed save is retried once with the latest value, then
+ * kept as unsaved until the next change or an explicit flush.
  */
 export function createAutosaver<T>({
   save,
@@ -28,35 +26,45 @@ export function createAutosaver<T>({
   let sending: { value: T } | null = null;
   let timer: ReturnType<typeof setTimeout> | undefined;
   let running: Promise<boolean> | null = null;
+  /** The pending value should go out now rather than after a pause in typing. */
+  let isDue = false;
   let retrying = false;
   let failed = false;
 
   const takeLatest = () => {
     clearTimeout(timer);
+    isDue = false;
     sending = pending ?? sending;
     pending = null;
     return sending;
   };
 
   async function drain(): Promise<boolean> {
-    while (pending) {
-      let next = takeLatest()!;
-      failed = false;
+    while (pending && isDue) {
+      const next = takeLatest()!;
       onStatus({ kind: "saving" });
       try {
         await save(next.value);
       } catch {
+        failed = true;
         retrying = true;
         onStatus({ kind: "retrying" });
         await wait(retryDelayMs);
         retrying = false;
-        next = takeLatest()!;
+        const latest = takeLatest();
+        if (!latest) {
+          failed = false; // Discarded in the meantime.
+          return true;
+        }
         try {
-          await save(next.value);
+          await save(latest.value);
         } catch (error) {
-          pending ??= next;
+          pending ??= sending;
           sending = null;
-          failed = true;
+          if (!pending) {
+            failed = false;
+            return true;
+          }
           onStatus({
             kind: "failed",
             message: error instanceof Error ? error.message : "Couldn't save.",
@@ -65,14 +73,16 @@ export function createAutosaver<T>({
         }
       }
       sending = null;
+      failed = false;
     }
-    onStatus({ kind: "saved" });
+    if (!pending) onStatus({ kind: "saved" });
     return true;
   }
 
   /** Saves anything outstanding now. Resolves to false if it couldn't. */
   function flush(): Promise<boolean> {
     clearTimeout(timer);
+    isDue = true;
     if (!running) {
       if (!pending) return Promise.resolve(true);
       running = drain().finally(() => {
@@ -90,12 +100,21 @@ export function createAutosaver<T>({
       timer = setTimeout(flush, delayMs);
     },
     flush,
+    /** Gives up on unsaved changes. */
+    discard() {
+      clearTimeout(timer);
+      pending = null;
+      sending = null;
+      failed = false;
+    },
     /** The newest value the server hasn't confirmed, if any. */
     unsaved: () => pending ?? sending,
+    /** True from the first failed attempt until a save succeeds. */
     hasFailed: () => failed,
-    /** Whether the page can close and leave the last save to the browser. */
-    canHandOff: (): boolean => {
-      throw new Error("not implemented");
-    },
+    /**
+     * Whether the page can close and leave the last save to the browser. Not
+     * after a failure, and not while an older save could still land after it.
+     */
+    canHandOff: () => !failed && !(pending && sending),
   };
 }

@@ -61,6 +61,17 @@ describe("createAutosaver", () => {
     expect(server.saved).toEqual(["start", "typing 39"]);
   });
 
+  it("forgets the failure when changes are discarded during an attempt", async () => {
+    const { server, autosaver } = setup();
+    server.up = false;
+    autosaver.change("a");
+    await pass(800);
+    autosaver.discard();
+    await pass(5000);
+    expect(autosaver.hasFailed()).toBe(false);
+    expect(server.requests).toBe(1);
+  });
+
   it("can hand off unsaved text only when no older save could land after it", async () => {
     const { autosaver } = setup();
     autosaver.change("a");
