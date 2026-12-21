@@ -10,6 +10,9 @@ export class ApiError extends Error {
 export const isNotFound = (error: Error) =>
   error instanceof ApiError && error.status === 404;
 
+export const isSignedOut = (error: Error) =>
+  error instanceof ApiError && error.status === 401;
+
 /** Calls our JSON API; throws an Error with a message fit to show the user. */
 export async function api<T>(
   path: string,

@@ -6,7 +6,7 @@ import { Ellipsis } from "lucide-react";
 import { useRouter } from "nextjs-toploader/app";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
-import { api, isNotFound } from "@/lib/api";
+import { api, isNotFound, isSignedOut } from "@/lib/api";
 import { createAutosaver, type SaveStatus } from "@/lib/autosave";
 import { editorExtensions } from "@/lib/editorExtensions";
 import { registerSource } from "@/lib/pendingSaves";
@@ -45,9 +45,14 @@ export function DocumentEditor({
   const titleRef = useRef<DocumentTitleHandle>(null);
   const [isDeleting, setIsDeleting] = useState(false);
   const [status, setStatus] = useState<SaveStatus>({ kind: "saved" });
+  const [mustSignIn, setMustSignIn] = useState(false);
   const [autosaver] = useState(() =>
     createAutosaver<DocContent>({
-      save: (content) => saveContent(doc.id, content),
+      save: (content) =>
+        saveContent(doc.id, content).catch((error) => {
+          setMustSignIn(isSignedOut(error));
+          throw error;
+        }),
       isPermanent: isNotFound,
       onStatus: (next) => {
         setStatus(next);
@@ -134,8 +139,12 @@ export function DocumentEditor({
 
   return (
     <>
-      <EditorTopBar title={title} user={user}>
-        <SavePill status={status} onRetry={() => void autosaver.flush()} />
+      <EditorTopBar title={title} user={user} canShare={doc.shares !== null}>
+        <SavePill
+          status={status}
+          mustSignIn={mustSignIn}
+          onRetry={() => void autosaver.flush()}
+        />
         {doc.shares && (
           <ShareDialog
             documentId={doc.id}

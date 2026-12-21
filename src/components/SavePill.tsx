@@ -13,9 +13,12 @@ const formatTime = (date: Date) =>
 /** One pill that resizes smoothly between save states. */
 export function SavePill({
   status,
+  mustSignIn,
   onRetry,
 }: {
   status: SaveStatus;
+  /** The last save was refused because the session is over. */
+  mustSignIn: boolean;
   onRetry: () => void;
 }) {
   // Opening a document isn't a save, so it doesn't get a time.
@@ -56,8 +59,19 @@ export function SavePill({
     failed: status.kind === "failed" && (
       <>
         <span className="max-w-96 truncate" title={status.message}>
-          Couldn&apos;t save. {status.message}
+          Couldn&apos;t save.{" "}
+          {mustSignIn ? "You're signed out." : status.message}
         </span>
+        {mustSignIn && (
+          // A new tab, because the unsaved text only exists in this one.
+          <a
+            href="/"
+            target="_blank"
+            className="rounded-sm font-medium underline underline-offset-2"
+          >
+            Sign in
+          </a>
+        )}
         <button
           type="button"
           onClick={onRetry}

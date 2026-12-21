@@ -9,7 +9,7 @@ export async function respond<T>(
 ): Promise<Response> {
   try {
     const user = await getCurrentUser();
-    if (!user) return errorResponse("UNAUTHENTICATED", "Sign in to continue.");
+    if (!user) return errorResponse("UNAUTHENTICATED", "You're signed out. Reload the page to sign in.");
 
     const result = await run(user.id);
     if (!result.ok) return errorResponse(result.error, result.message);
