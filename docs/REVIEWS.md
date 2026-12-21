@@ -52,3 +52,24 @@ Fixed (failing test first where the bug was in logic):
 Deferred: the "Shared with N" count is a database query, so unit tests only cover what the service does with it. It is checked in the browser on the live site instead.
 
 Rejected: none.
+
+## 2026-12-21 — Phase 4 import (aa8ffcd..1a0c449)
+Verdict: BLOCK, resolved below. No access or script-injection holes found.
+
+Fixed (failing test first where the bug was in logic):
+- Must: a 20 KB Markdown table with a very wide header took about 1 GB of memory, and a 100 KB one crashed the process, because the parser pads every row to the header's width. Such files are now refused before parsing.
+- Must: text in angle brackets, such as `<file>` or `List<T>`, vanished as an unknown HTML tag. It now stays as literal text.
+- Should: an unclosed `<script>` or comment swallowed the rest of the file, and cells of HTML tables ran together.
+- Should: an import that finished late pulled the user away from another page. It now only opens by itself if they are still on the list; otherwise the message offers Open.
+- Should: a dead connection left the import running forever. It now gives up after 60 seconds.
+- Should: a long title could be cut through the middle of an emoji.
+- Found while fixing: two ways past the new table limit, and a pattern that slowed down badly on one very long line.
+- Nits: two comments that claimed too much.
+
+Deferred:
+- A heading inside a list item is moved out of the list and splits it. The text is kept.
+- The endpoint's own checks (declared length, missing file) are covered by browser and API checks, not unit tests.
+
+Rejected:
+- Sharing one "importing" state between the two Import controls of an empty list: two imports at once are harmless, each creates its own document.
+- Dropping the time limits in tests: they are set far above the normal time, and speed is the behaviour being tested.

@@ -24,4 +24,7 @@ One line per entry is fine. Only log things that mattered.
 | 14:36 | Phase 3 | Agent used `emil-design-eng` for the share dialog | Rows open in 200ms and close in 150ms; the suggestion list has no animation; the dialog keeps its 240/160ms | Suggestions change with every keystroke, so motion there would feel slow |
 | 14:41 | Phase 3 | Phase 3 `reviewer` found that a failed access removal went unreported once the dialog was closed | Agent fixed it and four other findings; see `REVIEWS.md` | Failing tests first for the logic, browser checks with requests cut off for the rest |
 | 14:44 | Phase 3 | A browser tab crashed once during a local check run | Unexplained; moved on | Not reproducible: six repeats on the live site passed, and memory stayed flat in the same scenario |
+| 14:59 | Phase 4 | `test-writer` wrote 73 import tests; the agent's first version passed 72 | Kept all; then the agent tried its own code with hostile files | Deep nesting would have been a server error and long lists took seconds; both got failing tests, then fixes |
+| 15:07 | Phase 4 | Agent's Markdown import silently lost text like `<file>`, and a 20 KB table could take 1 GB of memory | Found by the Phase 4 `reviewer`; agent fixed both and seven smaller findings, see `REVIEWS.md` | The agent's own probing had missed both; failing tests first |
+| 15:11 | Phase 4 | Agent's first table limit could be bypassed, and its pattern was slow on long lines | Agent rewrote it | Caught by the agent rereading and timing its own fix |
 | | | | | |
