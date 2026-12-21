@@ -129,6 +129,10 @@ describe("titleFromFileName", () => {
   it("cuts the title to 200 characters", () => {
     expect(titleFromFileName(`${"a".repeat(250)}.txt`)).toBe("a".repeat(200));
   });
+
+  it("never cuts an emoji in half", () => {
+    expect(titleFromFileName(`${"a".repeat(199)}\u{1F680}.txt`)).toBe("a".repeat(199));
+  });
 });
 
 describe("textToContent", () => {
@@ -233,6 +237,40 @@ describe("markdownToContent", () => {
     const result = markdownToContent('<p onclick="alert(1)">Click</p>');
     expect(blocksOf(result)).toEqual([["paragraph", "Click"]]);
     expect(JSON.stringify(result)).not.toMatch(/onclick|alert/);
+  });
+
+  it.each([
+    ["a placeholder", "Run cmd <file> now", "Run cmd <file> now"],
+    ["a generic type", "Use Map<String, Integer> and List<T> here", "Use Map<String, Integer> and List<T> here"],
+    ["a tag that would hide its text", "One <title> two", "One <title> two"],
+    ["a placeholder on its own line", "<your-name>", "<your-name>"],
+    ["an unclosed script", "<script>\nrest of file", "<script> rest of file"],
+    ["an unclosed comment", "<!-- note\nrest of file", "<!-- note rest of file"],
+  ])("keeps %s as literal text", (_, markdown, expected) => {
+    const result = markdownToContent(markdown);
+    expect(blocksOf(result)).toEqual([["paragraph", expected]]);
+    expectEditorCanOpen(result);
+  });
+
+  it("strips a script inside a sentence", () => {
+    const result = markdownToContent("One <script>alert(1)</script>two");
+    expect(blocksOf(result)).toEqual([["paragraph", "One two"]]);
+  });
+
+  it("keeps the formatting of ordinary HTML tags", () => {
+    const result = markdownToContent("One <b>two</b><br>three");
+    expect(blocksOf(result)).toEqual([["paragraph", "One two\nthree"]]);
+    expect(marksOn(result, "two")).toEqual(["bold"]);
+  });
+
+  it("separates the cells of an HTML table", () => {
+    const result = markdownToContent(
+      "<table><tr><th>A</th><th>B</th></tr>\n<tr><td>1</td> <td>2</td></tr></table>",
+    );
+    expect(blocksOf(result)).toEqual([
+      ["paragraph", "A | B"],
+      ["paragraph", "1 | 2"],
+    ]);
   });
 
   it("keeps a link's text without its URL", () => {
@@ -439,6 +477,22 @@ describe("importDocument", () => {
     );
     expect(await ownedByAlice()).toEqual([]);
   });
+
+  it("reads a Windows Markdown file that starts with a byte order mark", async () => {
+    const id = await importedId("Plan.md", "\uFEFF# One\r\n\r\nTwo\r\n");
+    expect(blocksOf((await repo.findById(id))?.content)).toEqual([
+      ["heading", "One"],
+      ["paragraph", "Two"],
+    ]);
+  });
+
+  // The parser pads every row to the header's width, so a small file can fill the memory.
+  it("rejects a table that would expand to millions of cells before parsing it", async () => {
+    const wide = `|${"a|".repeat(1_000)}\n|${"-|".repeat(1_000)}\n${"|x|\n".repeat(4_000)}`;
+    const started = performance.now();
+    expect(await importAs("a.md", wide)).toMatchObject({ ok: false, error: "TOO_LARGE" });
+    expect(performance.now() - started).toBeLessThan(300);
+  }, 30_000);
 
   it("rejects a huge list without spending seconds converting it", async () => {
     const started = performance.now();
