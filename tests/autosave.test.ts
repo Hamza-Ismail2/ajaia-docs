@@ -5,16 +5,18 @@ const SAVE_MS = 150;
 
 /** An autosaver whose saves take SAVE_MS and fail while `server.up` is false. */
 function setup() {
-  const server = { up: true, saved: [] as string[], requests: 0 };
+  const server = { up: true, hasDocument: true, saved: [] as string[], requests: 0 };
   const statuses: SaveStatus[] = [];
   const autosaver = createAutosaver<string>({
     save: async (value) => {
       server.requests++;
       await new Promise((resolve) => setTimeout(resolve, SAVE_MS));
       if (!server.up) throw new Error("offline");
+      if (!server.hasDocument) throw new Error("gone");
       server.saved.push(value);
     },
     onStatus: (status) => statuses.push(status),
+    isPermanent: (error) => error.message === "gone",
     delayMs: 800,
     retryDelayMs: 2000,
   });
@@ -92,6 +94,19 @@ describe("createAutosaver", () => {
     autosaver.change("ab");
     await pass(SAVE_MS + 1);
     expect(statuses.at(-1)).toEqual({ kind: "saving", isSending: false });
+  });
+
+  it("doesn't retry or hold on to text that can never be saved", async () => {
+    const { server, autosaver, statuses } = setup();
+    server.hasDocument = false;
+    autosaver.change("a");
+    await pass(800 + SAVE_MS + 5000);
+    expect(server.requests).toBe(1);
+    expect(statuses.at(-1)).toEqual({ kind: "rejected" });
+    // Nothing left that could block opening another document.
+    expect(autosaver.hasFailed()).toBe(false);
+    expect(autosaver.unsaved()).toBeNull();
+    expect(await autosaver.flush()).toBe(true);
   });
 
   it("can hand off unsaved text only when no older save could land after it", async () => {

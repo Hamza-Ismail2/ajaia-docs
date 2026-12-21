@@ -1,11 +1,15 @@
 export type SaveStatus =
   | { kind: "saved" | "retrying" }
   | { kind: "saving"; isSending: boolean }
-  | { kind: "failed"; message: string };
+  | { kind: "failed"; message: string }
+  /** The document is gone, so its text can never be saved. */
+  | { kind: "rejected" };
 
 type Options<T> = {
   save: (value: T) => Promise<unknown>;
   onStatus: (status: SaveStatus) => void;
+  /** Errors that no retry can fix. */
+  isPermanent?: (error: Error) => boolean;
   delayMs?: number;
   retryDelayMs?: number;
 };
