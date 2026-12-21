@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "nextjs-toploader/app";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { checkImportFile, IMPORT_EXTENSIONS } from "@/lib/importRules";
 import { uploadImport } from "@/lib/uploadImport";
@@ -11,6 +11,14 @@ export function ImportButton({ asText = false }: { asText?: boolean }) {
   const router = useRouter();
   const input = useRef<HTMLInputElement>(null);
   const [isImporting, setIsImporting] = useState(false);
+  const isMounted = useRef(false);
+
+  useEffect(() => {
+    isMounted.current = true;
+    return () => {
+      isMounted.current = false;
+    };
+  }, []);
 
   const importFile = async (file: File) => {
     const check = checkImportFile(file);
@@ -36,7 +44,8 @@ export function ImportButton({ asText = false }: { asText?: boolean }) {
         duration: 4000,
         action: { label: "Open", onClick: open },
       });
-      open();
+      // Someone who has moved on to another page shouldn't be pulled away from it.
+      if (isMounted.current) open();
     } catch (error) {
       toast.error(`Couldn't import ${file.name}. ${(error as Error).message}`, {
         id,

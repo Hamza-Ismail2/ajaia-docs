@@ -16,6 +16,10 @@ export function uploadImport(
     request.upload.onload = () => onProgress(1);
     request.onerror = () =>
       reject(new Error("Can't reach the server. Check your connection."));
+    // Without a limit, a dead connection would leave the import running forever.
+    request.timeout = 60_000;
+    request.ontimeout = () => reject(new Error("The server took too long. Try again."));
+    request.onabort = () => reject(new Error("The upload was interrupted."));
     request.onload = () => {
       if (request.status === 201) resolve(request.response as Imported);
       else {
