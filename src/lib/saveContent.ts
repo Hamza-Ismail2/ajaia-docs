@@ -7,15 +7,25 @@ const HANDOFF_MAX_AGE_MS = 10_000;
 const handoffKey = (id: string) => `unsaved:${id}`;
 
 /** Sends content only: the title has its own owner-only request. */
-export const saveContent = (id: string, content: DocContent, keepalive = false) =>
+const send = (id: string, content: DocContent, keepalive: boolean) =>
   api(`/api/documents/${id}`, { method: "PATCH", body: { content }, keepalive });
+
+export function saveContent(id: string, content: DocContent) {
+  // The page didn't close after all. Its stored copy is now the older one.
+  try {
+    sessionStorage.removeItem(handoffKey(id));
+  } catch {
+    // Storage is unavailable, so nothing was stored.
+  }
+  return send(id, content, false);
+}
 
 /** Saves while the page closes. Returns false if the content is too large. */
 export function saveOnUnload(id: string, content: DocContent): boolean {
   const json = JSON.stringify(content);
   if (new TextEncoder().encode(json).length > MAX_KEEPALIVE_BYTES) return false;
 
-  saveContent(id, content, true).catch(() => {});
+  send(id, content, true).catch(() => {});
   try {
     sessionStorage.setItem(
       handoffKey(id),
