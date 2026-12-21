@@ -1,76 +1,45 @@
-import { DocumentRow } from "@/components/DocumentRow";
-import { Header } from "@/components/Header";
+import { DocumentList } from "@/components/DocumentList";
 import { NewDocumentButton } from "@/components/NewDocumentButton";
 import { SignInPicker } from "@/components/SignInPicker";
+import { UserMenu } from "@/components/UserMenu";
 import { getCurrentUser } from "@/lib/auth";
 import { listDocuments } from "@/server/documents";
-import { documentRepo, type DocumentSummary } from "@/server/repo";
+import { documentRepo } from "@/server/repo";
 import { userRepo } from "@/server/userRepo";
 
-const formatDate = new Intl.DateTimeFormat("en-GB", {
-  dateStyle: "medium",
-  timeZone: "UTC",
-}).format;
+const getNow = () => Date.now();
 
 export default async function HomePage() {
   const user = await getCurrentUser();
   if (!user) return <SignInPicker users={await userRepo.list()} />;
 
   const { owned, shared } = await listDocuments(documentRepo, user.id);
+  const now = getNow();
 
   return (
     <>
-      <Header userName={user.name} />
-      <main className="mx-auto w-full max-w-4xl px-6 py-10">
-        <div className="flex items-center justify-between">
-          <h1 className="text-2xl font-semibold">Documents</h1>
+      <header className="flex h-14 items-center justify-between border-b border-line px-4">
+        <span className="font-semibold tracking-[-0.01em]">Ajaia Docs</span>
+        <div className="flex items-center gap-3">
           <NewDocumentButton />
+          <UserMenu user={user} />
         </div>
-        <DocumentSection
-          title="My documents"
-          documents={owned}
-          empty="You haven't created any documents yet."
-        />
-        <DocumentSection
-          title="Shared with me"
-          documents={shared}
-          empty="Documents other people share with you appear here."
-          isShared
-        />
+      </header>
+      <main className="mx-auto w-full max-w-[960px] px-4 pt-10 pb-24">
+        <h1 className="sr-only">Documents</h1>
+        <section aria-labelledby="mine">
+          <h2 id="mine" className="mb-3 px-2 font-semibold">
+            My documents
+          </h2>
+          <DocumentList key={user.id} documents={owned} now={now} />
+        </section>
+        <section aria-labelledby="shared" className="mt-12">
+          <h2 id="shared" className="mb-3 px-2 font-semibold">
+            Shared with me
+          </h2>
+          <DocumentList key={user.id} documents={shared} now={now} isShared />
+        </section>
       </main>
     </>
-  );
-}
-
-function DocumentSection({
-  title,
-  documents,
-  empty,
-  isShared = false,
-}: {
-  title: string;
-  documents: DocumentSummary[];
-  empty: string;
-  isShared?: boolean;
-}) {
-  return (
-    <section className="mt-8">
-      <h2 className="font-medium">{title}</h2>
-      {documents.length === 0 ? (
-        <p className="mt-3 text-sm text-gray-600">{empty}</p>
-      ) : (
-        <ul className="mt-3 divide-y divide-gray-200 rounded-lg border border-gray-200 bg-white">
-          {documents.map((doc) => (
-            <DocumentRow
-              key={doc.id}
-              id={doc.id}
-              title={doc.title}
-              updated={formatDate(doc.updatedAt)}
-              sharedBy={isShared ? doc.owner.name : undefined}
-            />
-          ))}
-        </ul>
-      )}
-    </section>
   );
 }

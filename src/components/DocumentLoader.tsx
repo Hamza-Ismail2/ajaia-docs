@@ -5,14 +5,23 @@ import { api } from "@/lib/api";
 import { flushPendingSaves } from "@/lib/pendingSaves";
 import { finishUnloadSave } from "@/lib/saveContent";
 import type { DocumentView } from "@/server/documents";
+import type { SessionUser } from "@/server/session";
 import { DocumentEditor } from "./DocumentEditor";
+import { EditorTopBar } from "./EditorTopBar";
+import { Button } from "./ui/Button";
 
 /**
  * Always loads the latest version from the API. Content rendered into the page
  * could come from the browser's back/forward cache, and editing that stale copy
  * would overwrite newer work.
  */
-export function DocumentLoader({ id }: { id: string }) {
+export function DocumentLoader({
+  id,
+  user,
+}: {
+  id: string;
+  user: SessionUser;
+}) {
   const [doc, setDoc] = useState<DocumentView | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [attempt, setAttempt] = useState(0);
@@ -36,27 +45,36 @@ export function DocumentLoader({ id }: { id: string }) {
     };
   }, [id, attempt]);
 
-  if (doc) return <DocumentEditor doc={doc} />;
+  if (doc) return <DocumentEditor doc={doc} user={user} />;
 
   return (
-    <main className="mx-auto max-w-[800px] px-6 py-16 text-center text-gray-600">
-      {error ? (
-        <>
-          <p role="alert">{error}</p>
-          <button
-            type="button"
-            onClick={() => {
-              setError(null);
-              setAttempt((count) => count + 1);
-            }}
-            className="mt-4 rounded border border-gray-300 bg-white px-4 py-2 text-sm hover:bg-gray-50"
-          >
-            Try again
-          </button>
-        </>
-      ) : (
-        <p role="status">Loading document…</p>
-      )}
-    </main>
+    <>
+      <EditorTopBar user={user} />
+      <main className="mx-auto w-full max-w-[728px] px-6 pt-[92px]">
+        {error ? (
+          <>
+            <p role="alert" className="mb-4">
+              {error}
+            </p>
+            <Button
+              onClick={() => {
+                setError(null);
+                setAttempt((count) => count + 1);
+              }}
+            >
+              Try again
+            </Button>
+          </>
+        ) : (
+          <div role="status">
+            <span className="sr-only">Loading document</span>
+            <div className="h-9 w-2/3 rounded-md bg-hover" />
+            <div className="mt-8 h-4 rounded-sm bg-hover" />
+            <div className="mt-3 h-4 w-11/12 rounded-sm bg-hover" />
+            <div className="mt-3 h-4 w-3/4 rounded-sm bg-hover" />
+          </div>
+        )}
+      </main>
+    </>
   );
 }

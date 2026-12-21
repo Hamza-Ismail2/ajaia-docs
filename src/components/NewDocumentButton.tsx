@@ -1,43 +1,37 @@
 "use client";
 
-import { useRouter } from "next/navigation";
-import { useState, useTransition } from "react";
-import { api } from "@/lib/api";
+import { useRouter } from "nextjs-toploader/app";
+import { useState } from "react";
+import { toast } from "sonner";
+import { createDocument } from "@/lib/newDocument";
+import { Button } from "./ui/Button";
 
-export function NewDocumentButton() {
+export function NewDocumentButton({ asText = false }: { asText?: boolean }) {
   const router = useRouter();
-  const [error, setError] = useState<string | null>(null);
-  const [isPending, startTransition] = useTransition();
+  const [isCreating, setIsCreating] = useState(false);
 
-  const create = () =>
-    startTransition(async () => {
-      setError(null);
-      try {
-        const { id } = await api<{ id: string }>("/api/documents", {
-          method: "POST",
-          body: {},
-        });
-        router.push(`/documents/${id}`);
-      } catch (cause) {
-        setError((cause as Error).message);
-      }
-    });
+  const create = async () => {
+    setIsCreating(true);
+    try {
+      router.push(`/documents/${await createDocument()}`);
+    } catch (error) {
+      toast.error(`Couldn't create a document. ${(error as Error).message}`);
+      setIsCreating(false);
+    }
+  };
 
-  return (
-    <div className="flex items-center gap-3">
-      {error && (
-        <p role="alert" className="text-sm text-red-700">
-          {error}
-        </p>
-      )}
-      <button
-        type="button"
-        disabled={isPending}
-        onClick={create}
-        className="rounded bg-blue-700 px-4 py-2 text-sm font-medium text-white hover:bg-blue-800 disabled:opacity-50"
-      >
-        {isPending ? "Creating…" : "New document"}
-      </button>
-    </div>
+  return asText ? (
+    <button
+      type="button"
+      disabled={isCreating}
+      onClick={create}
+      className="rounded-sm font-medium text-ink underline decoration-line-strong underline-offset-4 hover:decoration-ink disabled:opacity-50"
+    >
+      Create one
+    </button>
+  ) : (
+    <Button variant="primary" disabled={isCreating} onClick={create}>
+      New document
+    </Button>
   );
 }

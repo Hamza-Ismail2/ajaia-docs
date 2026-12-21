@@ -1,5 +1,6 @@
 export type SaveStatus =
-  | { kind: "saved" | "saving" | "retrying" }
+  | { kind: "saved" | "retrying" }
+  | { kind: "saving"; isSending: boolean }
   | { kind: "failed"; message: string };
 
 type Options<T> = {
@@ -42,7 +43,7 @@ export function createAutosaver<T>({
   async function drain(): Promise<boolean> {
     while (pending && isDue) {
       const next = takeLatest()!;
-      onStatus({ kind: "saving" });
+      onStatus({ kind: "saving", isSending: true });
       try {
         await save(next.value);
       } catch {
@@ -95,7 +96,7 @@ export function createAutosaver<T>({
   return {
     change(value: T) {
       pending = { value };
-      if (!retrying) onStatus({ kind: "saving" });
+      if (!retrying) onStatus({ kind: "saving", isSending: sending !== null });
       clearTimeout(timer);
       timer = setTimeout(flush, delayMs);
     },

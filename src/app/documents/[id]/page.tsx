@@ -1,6 +1,5 @@
 import { notFound, redirect } from "next/navigation";
 import { DocumentLoader } from "@/components/DocumentLoader";
-import { Header } from "@/components/Header";
 import { getCurrentUser } from "@/lib/auth";
 import { getDocument } from "@/server/documents";
 import { documentRepo } from "@/server/repo";
@@ -17,10 +16,5 @@ export default async function DocumentPage({
   const result = await getDocument(documentRepo, user.id, id);
   if (!result.ok) notFound();
 
-  return (
-    <>
-      <Header userName={user.name} />
-      <DocumentLoader key={id} id={id} />
-    </>
-  );
+  return <DocumentLoader key={id} id={id} user={user} />;
 }
