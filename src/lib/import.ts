@@ -22,13 +22,17 @@ export function decodeText(bytes: Uint8Array): string | null {
   }
 }
 
+const cutTitle = (title: string) =>
+  title.slice(0, MAX_TITLE_LENGTH).replace(/[\ud800-\udbff]$/, ""); // Never half an emoji.
+
+/** "project-notes.md" becomes "Project notes". */
 export function titleFromFileName(name: string): string {
-  const title = name
-    .replace(/\.[^.]*$/, "")
-    .trim()
-    .slice(0, MAX_TITLE_LENGTH)
-    .replace(/[\ud800-\udbff]$/, ""); // Half of an emoji.
-  return title || "Untitled document";
+  let title = name.replace(/\.[^.]*$/, "").trim();
+  // A name with spaces was written for people; its hyphens are meant.
+  if (!/\s/.test(title)) title = title.replace(/(?<!\d)[-_]+|[-_]+(?!\d)/g, " ").trim();
+  // Leaves names like "iPhone" alone.
+  title = title.replace(/^\p{Ll}+(?!\p{L})/u, (word) => word[0].toUpperCase() + word.slice(1));
+  return cutTitle(title) || "Untitled document";
 }
 
 const toLines = (text: string) => text.split(/\r\n|\r|\n/);
@@ -55,10 +59,16 @@ export function textToContent(text: string): DocContent {
 const escapeHtml = (text: string) =>
   text.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
 
+/** The editor has no links, so the address follows the text. Both are HTML. */
+const withAddress = (label: string, href: string) => {
+  if (!href) return label;
+  return label.trim() ? `${label} (${href})` : href;
+};
+
 /**
  * Only what the editor's schema would mangle needs a renderer. For everything
- * else it doesn't support (links, quotes, small headings), the schema already
- * keeps the text and drops the formatting.
+ * else it doesn't support (quotes, small headings), the schema already keeps
+ * the text and drops the formatting.
  */
 const markdown = new Marked({
   renderer: {
@@ -72,6 +82,11 @@ const markdown = new Marked({
     },
     checkbox: ({ checked }) => (checked ? "[x] " : "[ ] "),
     image: () => "",
+    link({ raw, text, href, tokens }) {
+      const label = this.parser.parseInline(tokens);
+      // A bare address is its own text.
+      return raw.startsWith("[") && text !== href ? withAddress(label, escapeHtml(href)) : label;
+    },
   },
 });
 
@@ -84,6 +99,27 @@ const NOT_A_TAG = new RegExp(`<(?!/?(?:${HTML_TAGS})(?=[\\s/>])[^<>]*>)`, "gi");
 const removeClosed = (html: string, block: RegExp) =>
   html.replace(block, (match, end) => (end ? "" : match));
 
+/** Writes the address of raw HTML links after their text, even if a link isn't closed. */
+function keepAddresses(html: string): string {
+  let pending = "";
+  const flush = () => {
+    const address = pending && ` (${pending})`;
+    pending = "";
+    return address;
+  };
+  const result = html.replace(
+    /<a\s([^<>]*)>|<\/(?:a|p|li|div|h[1-6])>/gi,
+    (tag, attributes?: string) => {
+      const address = flush();
+      if (attributes === undefined) return address + tag;
+      const href = /(?:^|\s)href=(?:"([^"]*)"|'([^']*)'|([^\s"']+))/i.exec(attributes);
+      pending = href?.[1] ?? href?.[2] ?? href?.[3] ?? "";
+      return address;
+    },
+  );
+  return result + flush();
+}
+
 /**
  * Makes raw HTML safe for the schema, which silently drops tags it doesn't
  * know: "<file>" or "List<T>" in someone's notes has to survive as text.
@@ -94,7 +130,7 @@ function keepRawText(html: string): string {
     /<style(?=[\s/>])[^]*?(<\/style>|$)/gi,
     /<!--[^]*?(-->|$)/g,
   ].reduce(removeClosed, html);
-  return visible
+  return keepAddresses(visible)
     .replace(NOT_A_TAG, "&lt;")
     // A table becomes one paragraph per row, like a Markdown table.
     .replace(/<\/t[dh]>\s*<t[dh](?=[\s>])/gi, "</span> | <span")
@@ -143,8 +179,22 @@ export function markdownToContent(source: string): DocContent {
   }
 }
 
+type Node = { type: string; text?: string; attrs?: { level?: number }; content?: Node[] };
+
+const textOf = (node: Node): string =>
+  node.type === "hardBreak" ? " " : (node.text ?? (node.content ?? []).map(textOf).join(""));
+
 /** Takes a leading level 1 heading out of the content, to be the title. */
 export function splitTitle(content: DocContent): { title: string | null; content: DocContent } {
-  void content;
-  throw new Error("not implemented");
+  const [first, ...rest] = (content.content ?? []) as Node[];
+  const isTitle = first?.type === "heading" && first.attrs?.level === 1;
+  const text = isTitle ? textOf(first).replace(/\s+/g, " ").trim() : "";
+  if (!text) return { title: null, content };
+
+  // Too long for a title: the heading stays, or its end would be lost.
+  if (text.length > MAX_TITLE_LENGTH) return { title: cutTitle(text), content };
+  return {
+    title: text,
+    content: { ...content, content: rest.length > 0 ? rest : [{ type: "paragraph" }] },
+  };
 }

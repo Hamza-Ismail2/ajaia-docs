@@ -18,7 +18,7 @@ A short example to import. It uses **bold**, *italic* and a few things the edito
 
 ### Kept as plain text
 
-A [link](https://example.com) keeps its text.
+A [link](https://example.com) keeps its text and address.
 
 > So does a quote.
 

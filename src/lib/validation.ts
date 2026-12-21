@@ -9,7 +9,8 @@ export const titleSchema = z
   .min(1, "Enter a title.")
   .max(MAX_TITLE_LENGTH, `Keep the title under ${MAX_TITLE_LENGTH + 1} characters.`);
 
-const byteLength = (value: unknown) =>
+/** The size of a value as stored. */
+export const byteLength = (value: unknown) =>
   new TextEncoder().encode(JSON.stringify(value)).length;
 
 /** Checks the envelope only; unknown keys are kept so no user content is lost. */
