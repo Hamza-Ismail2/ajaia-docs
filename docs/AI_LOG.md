@@ -9,4 +9,5 @@ One line per entry is fine. Only log things that mattered.
 | 13:29 | Phase 0 | `neon init` generated `neon.ts` and added two `@neon/*` packages | Agent removed them | Not on the approved dependency list; they declare Auth and storage, which the app does not use |
 | 13:31 | Phase 0 | Library-check agent ran TipTap 3.35.3 in a scratch app | `happy-dom` accepted (engineer pre-approved it if required), to be added in Phase 4 | `@tiptap/html/server` fails to import without it; StarterKit already includes underline, so no separate package |
 | 13:32 | Phase 0 | Agent commit for sign-in contained only file deletions, because `git add` failed on a missing path | Agent amended it before pushing | Caught by reading `git log --stat`; tests alone would not have shown it |
+| 13:41 | Phase 0 | Agent noticed `CLAUDE.md` was truncated on paste (same spot every time, line 71) | Repaired from text the engineer supplied | Diff reviewed before committing |
 | | | | | |
