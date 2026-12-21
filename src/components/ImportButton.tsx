@@ -39,13 +39,15 @@ export function ImportButton({ asText = false }: { asText?: boolean }) {
         }),
       );
       const open = () => router.push(`/documents/${document.id}`);
+      // Someone who has moved on to another page is offered the document
+      // instead of being pulled away.
+      const hasMovedOn = !isMounted.current;
       toast(`Imported ${file.name}`, {
         id,
         duration: 4000,
-        action: { label: "Open", onClick: open },
+        action: hasMovedOn ? { label: "Open", onClick: open } : undefined,
       });
-      // Someone who has moved on to another page shouldn't be pulled away from it.
-      if (isMounted.current) open();
+      if (!hasMovedOn) open();
     } catch (error) {
       toast.error(`Couldn't import ${file.name}. ${(error as Error).message}`, {
         id,
