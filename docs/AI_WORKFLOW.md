@@ -76,7 +76,7 @@ The agent also disagreed with some review findings. Each one is in REVIEWS.md wi
 
   All "must fix" findings were fixed. Deferred and rejected findings are listed in REVIEWS.md.
 - **Browser checks.** At the end of each phase the agent drove the app in Chrome, including on the live site. The checks covered cut-off requests, refreshes while typing and expired sign-in.
-- **Manual gates on production.** The brief stops the agent at the end of each phase until the engineer confirms it on the live site. The Phase 2 and Phase 4 gates found the problems in items 1 and 2. At the Phase 4 gate, for example, the engineer imported Markdown with a quote, link, table, code and a script, a Windows text file and an uppercase `.MD` on the live site, called the API directly with a renamed PDF, an oversized file and an empty one, and checked that Carol got a 404 on the page and the API.
+- **Manual gates on production.** The brief stops the agent at the end of each phase until the engineer confirms it on the live site. The Phase 2 and Phase 4 gates found the problems in items 1 and 2. At the Phase 4 gate, for example, the engineer imported Markdown with a quote, link, table, code and a script, a Windows text file and an uppercase `.MD` on the live site, called the API directly with a renamed PDF, an oversized file and an empty one, and checked that Carol got a 404 on the page and the API. The Phase 5 gate found three more: a repeated title in the welcome document, a word count that only appeared after editing, and a command palette that preselected "New document".
 
 TODO(me): add what you tested at the Phase 0 to 3 gates, or delete this line.
 
