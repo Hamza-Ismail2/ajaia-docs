@@ -1,22 +1,71 @@
-import type { DocContent } from "./validation";
+import { generateJSON } from "@tiptap/html/server";
+import { Marked } from "marked";
+import { editorExtensions } from "./editorExtensions";
+import { MAX_TITLE_LENGTH, type DocContent } from "./validation";
 
 /** Null if the bytes aren't UTF-8 text. */
 export function decodeText(bytes: Uint8Array): string | null {
-  void bytes;
-  throw new Error("not implemented");
+  try {
+    // "fatal" rejects other encodings instead of filling the document with "�".
+    const text = new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+    // Postgres can't store NUL, and only binary files contain it.
+    return text.includes("\0") ? null : text;
+  } catch {
+    return null;
+  }
 }
 
 export function titleFromFileName(name: string): string {
-  void name;
-  throw new Error("not implemented");
+  const title = name.replace(/\.[^.]*$/, "").trim().slice(0, MAX_TITLE_LENGTH);
+  return title || "Untitled document";
 }
 
+const toLines = (text: string) => text.split(/\r\n|\r|\n/);
+
+/** Built as JSON, never as HTML, so every character stays literal. */
 export function textToContent(text: string): DocContent {
-  void text;
-  throw new Error("not implemented");
+  const paragraphs: string[][] = [[]];
+  for (const line of toLines(text)) {
+    if (line.trim()) paragraphs[paragraphs.length - 1].push(line);
+    else paragraphs.push([]);
+  }
+  const content = paragraphs
+    .filter((lines) => lines.length > 0)
+    .map((lines) => ({
+      type: "paragraph",
+      content: lines.flatMap((line, index) => [
+        ...(index > 0 ? [{ type: "hardBreak" }] : []),
+        { type: "text", text: line },
+      ]),
+    }));
+  return { type: "doc", content: content.length > 0 ? content : [{ type: "paragraph" }] };
 }
 
-export function markdownToContent(markdown: string): DocContent {
-  void markdown;
-  throw new Error("not implemented");
+const escapeHtml = (text: string) =>
+  text.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
+
+/**
+ * Only what the editor's schema would mangle needs a renderer. For everything
+ * else it doesn't support (links, quotes, small headings), the schema already
+ * keeps the text and drops the formatting.
+ */
+const markdown = new Marked({
+  renderer: {
+    // The parser keeps indentation inside <pre>, but would lose bare line breaks.
+    code: ({ text }) => `<pre>${toLines(escapeHtml(text)).join("<br>")}</pre>`,
+    table({ header, rows }) {
+      return [header, ...rows]
+        .map((row) => row.map((cell) => this.parser.parseInline(cell.tokens)).join(" | "))
+        .map((row) => `<p>${row}</p>`)
+        .join("");
+    },
+    checkbox: ({ checked }) => (checked ? "[x] " : "[ ] "),
+    image: () => "",
+  },
+});
+
+/** The editor's schema is the sanitiser: scripts and attributes have no place in it. */
+export function markdownToContent(source: string): DocContent {
+  const html = markdown.parse(source, { async: false });
+  return generateJSON(html, editorExtensions) as DocContent;
 }

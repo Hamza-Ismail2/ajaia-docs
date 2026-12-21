@@ -8,7 +8,14 @@ export type ImportCheck =
   | { ok: false; error: "INVALID" | "TOO_LARGE"; message: string };
 
 /** Checks the name and size before anything is read. */
-export function checkImportFile(file: { name: string; size: number }): ImportCheck {
-  void file;
-  throw new Error("not implemented");
+export function checkImportFile({ name, size }: { name: string; size: number }): ImportCheck {
+  const extension = IMPORT_EXTENSIONS.find((ext) => name.toLowerCase().endsWith(ext));
+  if (!extension) {
+    return { ok: false, error: "INVALID", message: "Only .txt and .md files can be imported." };
+  }
+  if (size === 0) return { ok: false, error: "INVALID", message: "This file is empty." };
+  if (size > MAX_IMPORT_BYTES) {
+    return { ok: false, error: "TOO_LARGE", message: "This file is larger than 1 MB." };
+  }
+  return { ok: true, extension };
 }
