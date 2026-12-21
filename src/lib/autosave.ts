@@ -24,6 +24,7 @@ const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 export function createAutosaver<T>({
   save,
   onStatus,
+  isPermanent = () => false,
   delayMs = 800,
   retryDelayMs = 2000,
 }: Options<T>) {
@@ -44,17 +45,28 @@ export function createAutosaver<T>({
     return sending;
   };
 
+  /** Lets go of the text, so it can't block anything else on the page. */
+  const reject = () => {
+    clearTimeout(timer);
+    pending = null;
+    sending = null;
+    failed = false;
+    onStatus({ kind: "rejected" });
+    return true;
+  };
+
   async function drain(): Promise<boolean> {
     while (pending && isDue) {
       const next = takeLatest()!;
       onStatus({ kind: "saving", isSending: true });
       try {
         await save(next.value);
-      } catch {
+      } catch (error) {
         if (!pending && !sending) {
           failed = false; // Discarded in the meantime.
           return true;
         }
+        if (isPermanent(error as Error)) return reject();
         failed = true;
         retrying = true;
         onStatus({ kind: "retrying" });
@@ -74,6 +86,7 @@ export function createAutosaver<T>({
             failed = false;
             return true;
           }
+          if (isPermanent(error as Error)) return reject();
           onStatus({
             kind: "failed",
             message: error instanceof Error ? error.message : "Couldn't save.",

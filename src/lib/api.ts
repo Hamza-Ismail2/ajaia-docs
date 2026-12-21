@@ -1,3 +1,15 @@
+export class ApiError extends Error {
+  constructor(
+    message: string,
+    readonly status: number,
+  ) {
+    super(message);
+  }
+}
+
+export const isNotFound = (error: Error) =>
+  error instanceof ApiError && error.status === 404;
+
 /** Calls our JSON API; throws an Error with a message fit to show the user. */
 export async function api<T>(
   path: string,
@@ -19,7 +31,10 @@ export async function api<T>(
   if (response.status === 204) return undefined as T;
   const data = await response.json().catch(() => null);
   if (!response.ok) {
-    throw new Error(data?.error ?? "Something went wrong. Try again.");
+    throw new ApiError(
+      data?.error ?? "Something went wrong. Try again.",
+      response.status,
+    );
   }
   return data as T;
 }

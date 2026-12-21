@@ -30,7 +30,7 @@ export function SavePill({
     return () => clearTimeout(timer);
   }, [status, initial]);
 
-  const isError = status.kind === "retrying" || status.kind === "failed";
+  const isError = status.kind !== "saved" && status.kind !== "saving";
   const settledAt = settled?.status === status ? settled.at : null;
 
   const content: Record<SaveStatus["kind"], ReactNode> = {
@@ -52,6 +52,7 @@ export function SavePill({
       </>
     ),
     retrying: "Couldn't save — retrying",
+    rejected: "Not saved",
     failed: status.kind === "failed" && (
       <>
         <span className="max-w-96 truncate" title={status.message}>

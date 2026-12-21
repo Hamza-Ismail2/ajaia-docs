@@ -6,7 +6,7 @@ import { Ellipsis } from "lucide-react";
 import { useRouter } from "nextjs-toploader/app";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
-import { api } from "@/lib/api";
+import { api, isNotFound } from "@/lib/api";
 import { createAutosaver, type SaveStatus } from "@/lib/autosave";
 import { editorExtensions } from "@/lib/editorExtensions";
 import { registerSource } from "@/lib/pendingSaves";
@@ -48,7 +48,17 @@ export function DocumentEditor({
   const [autosaver] = useState(() =>
     createAutosaver<DocContent>({
       save: (content) => saveContent(doc.id, content),
-      onStatus: setStatus,
+      isPermanent: isNotFound,
+      onStatus: (next) => {
+        setStatus(next);
+        // A toast, because this can also happen just after leaving the page.
+        if (next.kind === "rejected") {
+          toast.error(
+            `Your last changes to ${doc.title} weren't saved. It was deleted, or you no longer have access.`,
+            { duration: 10_000 },
+          );
+        }
+      },
     }),
   );
 
@@ -76,6 +86,11 @@ export function DocumentEditor({
     [autosaver, doc.id],
   );
 
+  const isRejected = status.kind === "rejected";
+  useEffect(() => {
+    if (isRejected) editor?.setEditable(false, false);
+  }, [editor, isRejected]);
+
   // Ctrl/⌘+S saves now and confirms it, instead of opening the browser's dialog.
   useEffect(() => {
     const onKeyDown = async (event: KeyboardEvent) => {
@@ -87,7 +102,9 @@ export function DocumentEditor({
         autosaver.flush(),
       ]);
       if (results.every(Boolean) && !autosaver.unsaved()) {
-        setStatus({ kind: "saved" });
+        setStatus((current) =>
+          current.kind === "rejected" ? current : { kind: "saved" },
+        );
       }
     };
     window.addEventListener("keydown", onKeyDown);
@@ -95,18 +112,20 @@ export function DocumentEditor({
   }, [autosaver]);
 
   const remove = async () => {
-    // Text typed from here on could never be saved.
     setIsDeleting(true);
+    // Text can't be saved once the document is gone.
+    const unsaved = autosaver.unsaved();
+    autosaver.discard();
     editor?.setEditable(false, false);
     try {
       await api(`/api/documents/${doc.id}`, { method: "DELETE" });
-      autosaver.discard();
       toast(`Deleted ${title}`);
       router.push("/");
       router.refresh();
     } catch (error) {
       setIsDeleting(false);
       editor?.setEditable(true, false);
+      if (unsaved) autosaver.change(unsaved.value);
       toast.error(`Couldn't delete. ${(error as Error).message}`);
     }
   };
@@ -144,7 +163,7 @@ export function DocumentEditor({
         )}
       </EditorTopBar>
       <div className="sticky top-14 z-20 border-b border-line bg-bg">
-        <Toolbar editor={editor} />
+        <Toolbar editor={isRejected || isDeleting ? null : editor} />
         <span
           aria-hidden
           data-state={
@@ -154,6 +173,12 @@ export function DocumentEditor({
         />
       </div>
       <main className="mx-auto w-full max-w-[728px] px-6 pt-12">
+        {isRejected && (
+          <p className="mb-6 text-danger-text">
+            This document was deleted, or you no longer have access. You can
+            still copy your text from here.
+          </p>
+        )}
         {doc.isOwner ? (
           <DocumentTitle
             ref={titleRef}
