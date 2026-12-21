@@ -19,11 +19,6 @@ export function createMemoryRepo(users: SessionUser[]): DocumentRepo {
     if (!user) throw new Error(`Unknown user ${id}`);
     return user;
   };
-  const getRow = (id: string) => {
-    const row = rows.get(id);
-    if (!row) throw new Error(`Unknown document ${id}`);
-    return row;
-  };
   const toRecord = ({ sharedWith, ...row }: Row): DocumentRecord =>
     structuredClone({
       ...row,
@@ -41,7 +36,8 @@ export function createMemoryRepo(users: SessionUser[]): DocumentRepo {
         .sort((a, b) => b.updatedAt.getTime() - a.updatedAt.getTime())
         .map((row) => {
           const { id, title, ownerId, owner, updatedAt } = toRecord(row);
-          return { id, title, ownerId, owner, updatedAt };
+          const shareCount = row.sharedWith.length;
+          return { id, title, ownerId, owner, updatedAt, shareCount };
         });
     },
     async findById(id) {
@@ -71,12 +67,14 @@ export function createMemoryRepo(users: SessionUser[]): DocumentRepo {
     },
     async addShare(documentId, userId) {
       getUser(userId);
-      const { sharedWith } = getRow(documentId);
-      if (!sharedWith.includes(userId)) sharedWith.push(userId);
+      const row = rows.get(documentId);
+      if (!row) return false;
+      if (!row.sharedWith.includes(userId)) row.sharedWith.push(userId);
+      return true;
     },
     async removeShare(documentId, userId) {
-      const row = getRow(documentId);
-      row.sharedWith = row.sharedWith.filter((id) => id !== userId);
+      const row = rows.get(documentId);
+      if (row) row.sharedWith = row.sharedWith.filter((id) => id !== userId);
     },
   };
 }

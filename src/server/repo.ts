@@ -16,9 +16,14 @@ export type DocumentRecord = DocumentSummary & {
   shares: { userId: string; user: { name: string; email: string } }[];
 };
 
+export type DocumentListItem = DocumentSummary & {
+  /** How many people the owner has shared it with. */
+  shareCount: number;
+};
+
 export interface DocumentRepo {
   /** Documents the user owns or has been given, most recently updated first. */
-  listForUser(userId: string): Promise<DocumentSummary[]>;
+  listForUser(userId: string): Promise<DocumentListItem[]>;
   findById(id: string): Promise<DocumentRecord | null>;
   create(input: {
     ownerId: string;
@@ -33,8 +38,11 @@ export interface DocumentRepo {
   /** Does nothing if the document no longer exists. */
   delete(id: string): Promise<void>;
   findUserByEmail(email: string): Promise<SessionUser | null>;
-  /** Does nothing if the user already has access. */
-  addShare(documentId: string, userId: string): Promise<void>;
+  /**
+   * Does nothing if the user already has access. Returns false if the document
+   * no longer exists.
+   */
+  addShare(documentId: string, userId: string): Promise<boolean>;
   /** Does nothing if the user has no access. */
   removeShare(documentId: string, userId: string): Promise<void>;
 }
@@ -63,15 +71,23 @@ const toRecord = (row: RecordRow): DocumentRecord => ({
   ...row,
   content: row.content as DocContent,
 });
+/** P2025: the row to update is gone. P2003: a referenced row is gone. */
+const hasCode = (error: unknown, code: "P2025" | "P2003") =>
+  error instanceof Prisma.PrismaClientKnownRequestError && error.code === code;
 const toJson = (content: DocContent) => content as Prisma.InputJsonObject;
 
 export const documentRepo: DocumentRepo = {
-  listForUser: (userId) =>
-    prisma.document.findMany({
+  async listForUser(userId) {
+    const rows = await prisma.document.findMany({
       where: { OR: [{ ownerId: userId }, { shares: { some: { userId } } }] },
-      select: summarySelect,
+      select: { ...summarySelect, _count: { select: { shares: true } } },
       orderBy: { updatedAt: "desc" },
-    }),
+    });
+    return rows.map(({ _count, ...summary }) => ({
+      ...summary,
+      shareCount: _count.shares,
+    }));
+  },
 
   async findById(id) {
     const row = await prisma.document.findUnique({
@@ -98,10 +114,7 @@ export const documentRepo: DocumentRepo = {
       });
       return toRecord(row);
     } catch (error) {
-      const isMissing =
-        error instanceof Prisma.PrismaClientKnownRequestError &&
-        error.code === "P2025";
-      if (isMissing) return null;
+      if (hasCode(error, "P2025")) return null;
       throw error;
     }
   },
@@ -113,11 +126,16 @@ export const documentRepo: DocumentRepo = {
   findUserByEmail: (email) => prisma.user.findUnique({ where: { email } }),
 
   async addShare(documentId, userId) {
-    await prisma.documentShare.upsert({
-      where: { documentId_userId: { documentId, userId } },
-      update: {},
-      create: { documentId, userId },
-    });
+    try {
+      await prisma.documentShare.createMany({
+        data: [{ documentId, userId }],
+        skipDuplicates: true,
+      });
+      return true;
+    } catch (error) {
+      if (hasCode(error, "P2003")) return false;
+      throw error;
+    }
   },
 
   async removeShare(documentId, userId) {
