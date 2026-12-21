@@ -1,0 +1,25 @@
+/** Calls our JSON API; throws an Error with a message fit to show the user. */
+export async function api<T>(
+  path: string,
+  options: { method?: string; body?: unknown; keepalive?: boolean } = {},
+): Promise<T> {
+  const { method = "GET", body, keepalive } = options;
+  let response: Response;
+  try {
+    response = await fetch(path, {
+      method,
+      keepalive,
+      cache: "no-store",
+      headers: body === undefined ? {} : { "Content-Type": "application/json" },
+      body: body === undefined ? undefined : JSON.stringify(body),
+    });
+  } catch {
+    throw new Error("Can't reach the server. Check your connection.");
+  }
+  if (response.status === 204) return undefined as T;
+  const data = await response.json().catch(() => null);
+  if (!response.ok) {
+    throw new Error(data?.error ?? "Something went wrong. Try again.");
+  }
+  return data as T;
+}

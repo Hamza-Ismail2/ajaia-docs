@@ -1,0 +1,45 @@
+import { api } from "./api";
+import type { DocContent } from "./validation";
+
+// Browsers refuse keepalive requests with bodies over 64 KB.
+const MAX_KEEPALIVE_BYTES = 60_000;
+const HANDOFF_MAX_AGE_MS = 10_000;
+const handoffKey = (id: string) => `unsaved:${id}`;
+
+/** Sends content only: the title has its own owner-only request. */
+export const saveContent = (id: string, content: DocContent, keepalive = false) =>
+  api(`/api/documents/${id}`, { method: "PATCH", body: { content }, keepalive });
+
+/** Saves while the page closes. Returns false if the content is too large. */
+export function saveOnUnload(id: string, content: DocContent): boolean {
+  const json = JSON.stringify(content);
+  if (new TextEncoder().encode(json).length > MAX_KEEPALIVE_BYTES) return false;
+
+  saveContent(id, content, true).catch(() => {});
+  try {
+    sessionStorage.setItem(
+      handoffKey(id),
+      JSON.stringify({ at: Date.now(), content }),
+    );
+  } catch {
+    // Storage is unavailable; the request above still saves the content.
+  }
+  return true;
+}
+
+/**
+ * After a refresh, the page can load before the unload save has landed and show
+ * older text. Repeating that save first guarantees we load the newest version.
+ * Old entries are ignored so they can't overwrite later work.
+ */
+export async function finishUnloadSave(id: string): Promise<void> {
+  try {
+    const stored = sessionStorage.getItem(handoffKey(id));
+    if (!stored) return;
+    sessionStorage.removeItem(handoffKey(id));
+    const { at, content } = JSON.parse(stored);
+    if (Date.now() - at < HANDOFF_MAX_AGE_MS) await saveContent(id, content);
+  } catch {
+    // The unload request was the main attempt; load whatever the server has.
+  }
+}
