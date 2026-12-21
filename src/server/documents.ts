@@ -1,5 +1,11 @@
-import type { DocContent } from "@/lib/validation";
-import type { DocumentRepo, DocumentSummary } from "./repo";
+import { z } from "zod";
+import { canEdit, canManage, canView } from "@/lib/access";
+import {
+  contentSchema,
+  titleSchema,
+  type DocContent,
+} from "@/lib/validation";
+import type { DocumentRecord, DocumentRepo, DocumentSummary } from "./repo";
 import type { Result } from "./result";
 
 export type DocumentView = {
@@ -13,12 +19,60 @@ export type DocumentView = {
   shares: { userId: string; name: string; email: string }[] | null;
 };
 
-/* eslint-disable @typescript-eslint/no-unused-vars -- stubs for the red step */
+const EMPTY_CONTENT: DocContent = {
+  type: "doc",
+  content: [{ type: "paragraph" }],
+};
+
+const createSchema = z.object({ title: titleSchema.optional() });
+const updateSchema = z
+  .object({
+    title: titleSchema.optional(),
+    content: contentSchema.optional(),
+  })
+  .refine(({ title, content }) => title !== undefined || content !== undefined, {
+    message: "Nothing to update.",
+  });
+
+const invalid = (error: z.ZodError) =>
+  ({
+    ok: false,
+    error: "INVALID",
+    message: error.issues[0]?.message ?? "Invalid request.",
+  }) as const;
+
+const forbidden = (action: string) =>
+  ({
+    ok: false,
+    error: "FORBIDDEN",
+    message: `Only the owner can ${action} this document.`,
+  }) as const;
+
+/** Unknown and inaccessible documents look the same, so IDs aren't leaked. */
+async function findVisible(
+  repo: DocumentRepo,
+  userId: string,
+  documentId: string,
+): Promise<Result<DocumentRecord>> {
+  const doc = await repo.findById(documentId);
+  return doc && canView(userId, doc)
+    ? { ok: true, value: doc }
+    : {
+        ok: false,
+        error: "NOT_FOUND",
+        message: "This document doesn't exist or you don't have access to it.",
+      };
+}
+
 export async function listDocuments(
   repo: DocumentRepo,
   userId: string,
 ): Promise<{ owned: DocumentSummary[]; shared: DocumentSummary[] }> {
-  throw new Error("not implemented");
+  const documents = await repo.listForUser(userId);
+  return {
+    owned: documents.filter((doc) => doc.ownerId === userId),
+    shared: documents.filter((doc) => doc.ownerId !== userId),
+  };
 }
 
 export async function createDocument(
@@ -26,7 +80,15 @@ export async function createDocument(
   userId: string,
   input: unknown,
 ): Promise<Result<{ id: string }>> {
-  throw new Error("not implemented");
+  const parsed = createSchema.safeParse(input);
+  if (!parsed.success) return invalid(parsed.error);
+
+  const { id } = await repo.create({
+    ownerId: userId,
+    title: parsed.data.title,
+    content: EMPTY_CONTENT,
+  });
+  return { ok: true, value: { id } };
 }
 
 export async function getDocument(
@@ -34,7 +96,25 @@ export async function getDocument(
   userId: string,
   documentId: string,
 ): Promise<Result<DocumentView>> {
-  throw new Error("not implemented");
+  const found = await findVisible(repo, userId, documentId);
+  if (!found.ok) return found;
+
+  const { id, title, content, updatedAt, owner, shares } = found.value;
+  const isOwner = canManage(userId, found.value);
+  return {
+    ok: true,
+    value: {
+      id,
+      title,
+      content,
+      updatedAt,
+      ownerName: owner.name,
+      isOwner,
+      shares: isOwner
+        ? shares.map(({ userId, user }) => ({ userId, ...user }))
+        : null,
+    },
+  };
 }
 
 export async function updateDocument(
@@ -43,7 +123,22 @@ export async function updateDocument(
   documentId: string,
   input: unknown,
 ): Promise<Result<{ title: string; updatedAt: Date }>> {
-  throw new Error("not implemented");
+  const found = await findVisible(repo, userId, documentId);
+  if (!found.ok) return found;
+
+  const parsed = updateSchema.safeParse(input);
+  if (!parsed.success) return invalid(parsed.error);
+
+  const changes = parsed.data;
+  if (changes.title !== undefined && !canManage(userId, found.value)) {
+    return forbidden("rename");
+  }
+  if (changes.content !== undefined && !canEdit(userId, found.value)) {
+    return forbidden("edit");
+  }
+
+  const { title, updatedAt } = await repo.update(documentId, changes);
+  return { ok: true, value: { title, updatedAt } };
 }
 
 export async function deleteDocument(
@@ -51,5 +146,10 @@ export async function deleteDocument(
   userId: string,
   documentId: string,
 ): Promise<Result<null>> {
-  throw new Error("not implemented");
+  const found = await findVisible(repo, userId, documentId);
+  if (!found.ok) return found;
+  if (!canManage(userId, found.value)) return forbidden("delete");
+
+  await repo.delete(documentId);
+  return { ok: true, value: null };
 }
