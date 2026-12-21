@@ -198,7 +198,12 @@ export function DocumentEditor({
             title={title}
             onRename={rename}
             isUnsaved={isUnsaved}
-            onEnter={() => editor?.commands.focus("start")}
+            onEnter={() => {
+              // Not TipTap's focus command: it waits a frame, and letters
+              // typed in that moment would be lost.
+              editor?.commands.setTextSelection(0);
+              editor?.view.focus();
+            }}
           />
         ) : (
           <>
