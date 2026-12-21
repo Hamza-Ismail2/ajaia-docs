@@ -1,3 +1,4 @@
+import { z } from "zod";
 import type { Result } from "./result";
 
 export type SessionUser = { id: string; name: string; email: string };
@@ -7,17 +8,24 @@ export interface UserRepo {
   list(): Promise<SessionUser[]>;
 }
 
-/* eslint-disable @typescript-eslint/no-unused-vars -- stubs for the red step */
+const signInSchema = z.object({ userId: z.string().min(1) });
+
 export async function resolveUser(
   repo: UserRepo,
   uid: string | undefined,
 ): Promise<SessionUser | null> {
-  throw new Error("not implemented");
+  return uid ? repo.findById(uid) : null;
 }
 
 export async function signIn(
   repo: UserRepo,
   input: unknown,
 ): Promise<Result<SessionUser>> {
-  throw new Error("not implemented");
+  const parsed = signInSchema.safeParse(input);
+  const user = parsed.success
+    ? await repo.findById(parsed.data.userId)
+    : null;
+  return user
+    ? { ok: true, value: user }
+    : { ok: false, error: "INVALID", message: "Choose one of the listed users." };
 }
