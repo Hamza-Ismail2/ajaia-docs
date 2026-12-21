@@ -1,7 +1,13 @@
 import { getSchema } from "@tiptap/react";
 import { beforeEach, describe, expect, it } from "vitest";
 import { editorExtensions } from "@/lib/editorExtensions";
-import { decodeText, markdownToContent, textToContent, titleFromFileName } from "@/lib/import";
+import {
+  decodeText,
+  markdownToContent,
+  splitTitle,
+  textToContent,
+  titleFromFileName,
+} from "@/lib/import";
 import { checkImportFile, MAX_IMPORT_BYTES } from "@/lib/importRules";
 import { contentSchema } from "@/lib/validation";
 import { getDocument, listDocuments } from "@/server/documents";
@@ -122,16 +128,68 @@ describe("titleFromFileName", () => {
     ["trims surrounding spaces", "  Plan .md", "Plan"],
     ["falls back when only an extension is given", ".md", "Untitled document"],
     ["falls back when only spaces are left", "  .txt", "Untitled document"],
+    ["turns hyphens into spaces and starts with a capital", "project-notes.md", "Project notes"],
+    ["turns underscores into spaces", "meeting__notes_v2.txt", "Meeting notes v2"],
+    ["keeps the hyphens of a date", "2026-12-21-standup.md", "2026-12-21 standup"],
+    ["leaves hyphens in a name that already has spaces", "well-known facts.txt", "Well-known facts"],
+    ["keeps a name's own capitals", "iPhone-tips.md", "iPhone tips"],
+    ["falls back when only separators are left", "--_.md", "Untitled document"],
   ])("%s", (_, name, title) => {
     expect(titleFromFileName(name)).toBe(title);
   });
 
   it("cuts the title to 200 characters", () => {
-    expect(titleFromFileName(`${"a".repeat(250)}.txt`)).toBe("a".repeat(200));
+    expect(titleFromFileName(`${"A".repeat(250)}.txt`)).toBe("A".repeat(200));
   });
 
   it("never cuts an emoji in half", () => {
-    expect(titleFromFileName(`${"a".repeat(199)}\u{1F680}.txt`)).toBe("a".repeat(199));
+    expect(titleFromFileName(`${"A".repeat(199)}\u{1F680}.txt`)).toBe("A".repeat(199));
+  });
+});
+
+describe("splitTitle", () => {
+  const split = (markdown: string) => {
+    const { title, content } = splitTitle(markdownToContent(markdown));
+    return [title, blocksOf(content)];
+  };
+
+  it("takes a leading level 1 heading out of the body", () => {
+    expect(split("# Road *map*\n\nBody\n\n# Later")).toEqual([
+      "Road map",
+      [
+        ["paragraph", "Body"],
+        ["heading", "Later"],
+      ],
+    ]);
+  });
+
+  it.each([
+    ["a level 2 heading", "## Two\n\nBody"],
+    ["a paragraph before the heading", "Intro\n\n# One"],
+    ["an empty heading", "#\n\nBody"],
+  ])("finds no title in a document starting with %s", (_, markdown) => {
+    expect(split(markdown)).toEqual([null, blocksOf(markdownToContent(markdown))]);
+  });
+
+  it("leaves an empty paragraph when the heading was everything", () => {
+    const { title, content } = splitTitle(markdownToContent("# Only"));
+    expect(title).toBe("Only");
+    expect(content).toEqual(doc({ type: "paragraph" }));
+  });
+
+  it("puts a title with a line break on one line", () => {
+    expect(split("# One<br>Two\n\nBody")).toEqual(["One Two", [["paragraph", "Body"]]]);
+  });
+
+  it("keeps a heading that is too long for a title in the body, so no text is lost", () => {
+    const long = "A".repeat(201);
+    expect(split(`# ${long}\n\nBody`)).toEqual([
+      "A".repeat(200),
+      [
+        ["heading", long],
+        ["paragraph", "Body"],
+      ],
+    ]);
   });
 });
 
@@ -273,10 +331,23 @@ describe("markdownToContent", () => {
     ]);
   });
 
-  it("keeps a link's text without its URL", () => {
-    const result = markdownToContent("See [the docs](https://example.com) today");
-    expect(blocksOf(result)).toEqual([["paragraph", "See the docs today"]]);
-    expect(JSON.stringify(result)).not.toContain("example.com");
+  it.each([
+    ["a link", "See [our site](https://example.com) today", "See our site (https://example.com) today"],
+    ["a link with formatted text", "[**our** site](https://a.test)", "our site (https://a.test)"],
+    ["a link with & in its URL", "[q](https://a.test/?a=1&b=2)", "q (https://a.test/?a=1&b=2)"],
+    ["a reference link", "[our site][1]\n\n[1]: https://a.test", "our site (https://a.test)"],
+    ["an HTML link", 'See <a class="x" href="https://a.test">our site</a>', "See our site (https://a.test)"],
+    ["an HTML link that is never closed", "See <a href=https://a.test>our site", "See our site (https://a.test)"],
+    ["a linked image", "[![logo](a.png)](https://a.test)", "https://a.test"],
+    ["a bare URL, once", "See https://a.test today", "See https://a.test today"],
+    ["a URL in brackets, once", "See <https://a.test>", "See https://a.test"],
+    ["a bare www address, once", "See www.a.test today", "See www.a.test today"],
+    ["an email address, once", "Ask <me@a.test>", "Ask me@a.test"],
+    ["a link whose text is its URL, once", "[https://a.test](https://a.test)", "https://a.test"],
+    ["a link without a URL", "[text]()", "text"],
+  ])("keeps the text and URL of %s", (_, markdown, expected) => {
+    const result = markdownToContent(markdown);
+    expect(blocksOf(result)).toEqual([["paragraph", expected]]);
     expectEditorCanOpen(result);
   });
 
@@ -405,11 +476,35 @@ describe("importDocument", () => {
   });
 
   it.each(["Plan.md", "PLAN.MD"])("converts %s as Markdown", async (name) => {
-    const id = await importedId(name, "# One\n\nTwo");
+    const id = await importedId(name, "## One\n\nTwo");
     expect(blocksOf((await repo.findById(id))?.content)).toEqual([
       ["heading", "One"],
       ["paragraph", "Two"],
     ]);
+  });
+
+  it("titles a Markdown document after its first heading and removes it from the body", async () => {
+    const result = await importAs("roadmap-v3.md", "# Product roadmap\n\nBody");
+    expect(result).toMatchObject({ ok: true, value: { title: "Product roadmap" } });
+    const [created] = await ownedByAlice();
+    expect(created.title).toBe("Product roadmap");
+    expect(blocksOf((await repo.findById(created.id))?.content)).toEqual([["paragraph", "Body"]]);
+  });
+
+  it("titles a Markdown document without such a heading after its file", async () => {
+    expect(await importAs("project-notes.md", "## Goals")).toMatchObject({
+      ok: true,
+      value: { title: "Project notes" },
+    });
+  });
+
+  it("states the converted size when it is over the limit", async () => {
+    expect(await importAs("a.txt", "a".repeat(600 * 1024))).toEqual(
+      failsWith(
+        "TOO_LARGE",
+        "This file is 601 KB once converted. A document can hold 500 KB at most.",
+      ),
+    );
   });
 
   it("returns NOT_FOUND when another user opens the imported document", async () => {
@@ -479,7 +574,7 @@ describe("importDocument", () => {
   });
 
   it("reads a Windows Markdown file that starts with a byte order mark", async () => {
-    const id = await importedId("Plan.md", "\uFEFF# One\r\n\r\nTwo\r\n");
+    const id = await importedId("Plan.md", "\uFEFF## One\r\n\r\nTwo\r\n");
     expect(blocksOf((await repo.findById(id))?.content)).toEqual([
       ["heading", "One"],
       ["paragraph", "Two"],

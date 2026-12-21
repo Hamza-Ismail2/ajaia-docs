@@ -142,3 +142,9 @@ export function markdownToContent(source: string): DocContent {
     throw error;
   }
 }
+
+/** Takes a leading level 1 heading out of the content, to be the title. */
+export function splitTitle(content: DocContent): { title: string | null; content: DocContent } {
+  void content;
+  throw new Error("not implemented");
+}
