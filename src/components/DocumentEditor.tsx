@@ -1,5 +1,6 @@
 "use client";
 
+import { Placeholder } from "@tiptap/extensions";
 import { EditorContent, useEditor, type JSONContent } from "@tiptap/react";
 import { Ellipsis } from "lucide-react";
 import { useRouter } from "nextjs-toploader/app";
@@ -21,6 +22,10 @@ import { Toolbar } from "./Toolbar";
 import { HoldToDelete } from "./ui/HoldToDelete";
 import { Menu } from "./ui/Menu";
 
+const extensions = [
+  ...editorExtensions,
+  Placeholder.configure({ placeholder: "Start writing…" }),
+];
 const editorProps = {
   attributes: { "aria-label": "Document content", class: "doc-content" },
 };
@@ -45,7 +50,7 @@ export function DocumentEditor({
   );
 
   const editor = useEditor({
-    extensions: editorExtensions,
+    extensions,
     content: doc.content as JSONContent,
     editorProps,
     immediatelyRender: false,
