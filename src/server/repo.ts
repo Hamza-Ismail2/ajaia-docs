@@ -1,4 +1,4 @@
-import type { Prisma } from "@prisma/client";
+import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import type { DocContent } from "@/lib/validation";
 import type { SessionUser } from "./session";
@@ -25,10 +25,12 @@ export interface DocumentRepo {
     title?: string;
     content: DocContent;
   }): Promise<DocumentRecord>;
+  /** Returns null if the document no longer exists. */
   update(
     id: string,
     changes: { title?: string; content?: DocContent },
-  ): Promise<DocumentRecord>;
+  ): Promise<DocumentRecord | null>;
+  /** Does nothing if the document no longer exists. */
   delete(id: string): Promise<void>;
   findUserByEmail(email: string): Promise<SessionUser | null>;
   /** Does nothing if the user already has access. */
@@ -88,16 +90,24 @@ export const documentRepo: DocumentRepo = {
   },
 
   async update(id, { title, content }) {
-    const row = await prisma.document.update({
-      where: { id },
-      data: { title, content: content && toJson(content) },
-      select: recordSelect,
-    });
-    return toRecord(row);
+    try {
+      const row = await prisma.document.update({
+        where: { id },
+        data: { title, content: content && toJson(content) },
+        select: recordSelect,
+      });
+      return toRecord(row);
+    } catch (error) {
+      const isMissing =
+        error instanceof Prisma.PrismaClientKnownRequestError &&
+        error.code === "P2025";
+      if (isMissing) return null;
+      throw error;
+    }
   },
 
   async delete(id) {
-    await prisma.document.delete({ where: { id } });
+    await prisma.document.deleteMany({ where: { id } });
   },
 
   findUserByEmail: (email) => prisma.user.findUnique({ where: { email } }),

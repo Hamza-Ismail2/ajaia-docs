@@ -48,6 +48,12 @@ const forbidden = (action: string) =>
     message: `Only the owner can ${action} this document.`,
   }) as const;
 
+const notFound = {
+  ok: false,
+  error: "NOT_FOUND",
+  message: "This document doesn't exist or you don't have access.",
+} as const;
+
 /** Unknown and inaccessible documents look the same, so IDs aren't leaked. */
 async function findVisible(
   repo: DocumentRepo,
@@ -55,13 +61,7 @@ async function findVisible(
   documentId: string,
 ): Promise<Result<DocumentRecord>> {
   const doc = await repo.findById(documentId);
-  return doc && canView(userId, doc)
-    ? { ok: true, value: doc }
-    : {
-        ok: false,
-        error: "NOT_FOUND",
-        message: "This document doesn't exist or you don't have access to it.",
-      };
+  return doc && canView(userId, doc) ? { ok: true, value: doc } : notFound;
 }
 
 export async function listDocuments(
@@ -137,8 +137,12 @@ export async function updateDocument(
     return forbidden("edit");
   }
 
-  const { title, updatedAt } = await repo.update(documentId, changes);
-  return { ok: true, value: { title, updatedAt } };
+  const updated = await repo.update(documentId, changes);
+  if (!updated) return notFound; // Deleted since the check above.
+  return {
+    ok: true,
+    value: { title: updated.title, updatedAt: updated.updatedAt },
+  };
 }
 
 export async function deleteDocument(

@@ -56,14 +56,14 @@ export function createMemoryRepo(users: SessionUser[]): DocumentRepo {
       return toRecord(row);
     },
     async update(id, changes) {
-      const row = getRow(id);
+      const row = rows.get(id);
+      if (!row) return null;
       if (changes.title !== undefined) row.title = changes.title;
       if (changes.content !== undefined) row.content = changes.content;
       row.updatedAt = now();
       return toRecord(row);
     },
     async delete(id) {
-      getRow(id);
       rows.delete(id);
     },
     async findUserByEmail(email) {
