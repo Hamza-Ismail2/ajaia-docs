@@ -28,5 +28,5 @@ export function useRename(id: string, serverTitle: string) {
     return saved;
   };
 
-  return { title, rename };
+  return { title, rename, isUnsaved: renamer.isUnsaved };
 }

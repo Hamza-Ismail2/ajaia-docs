@@ -6,6 +6,7 @@ import { flushPendingSaves } from "@/lib/pendingSaves";
 import { finishUnloadSave } from "@/lib/saveContent";
 import type { DocumentView } from "@/server/documents";
 import type { SessionUser } from "@/server/session";
+import { CommandPalette } from "./CommandPalette";
 import { DocumentEditor } from "./DocumentEditor";
 import { EditorTopBar } from "./EditorTopBar";
 import { Button } from "./ui/Button";
@@ -48,8 +49,33 @@ export function DocumentLoader({
     };
   }, [id, attempt]);
 
-  if (doc) return <DocumentEditor doc={doc} user={user} people={people} />;
+  const retry = () => {
+    setError(null);
+    setAttempt((count) => count + 1);
+  };
 
+  return (
+    <>
+      {/* Here rather than in the top bar, so it survives the end of loading. */}
+      <CommandPalette user={user} canShare={!!doc?.shares} />
+      {doc ? (
+        <DocumentEditor doc={doc} user={user} people={people} />
+      ) : (
+        <Loading user={user} error={error} onRetry={retry} />
+      )}
+    </>
+  );
+}
+
+function Loading({
+  user,
+  error,
+  onRetry,
+}: {
+  user: SessionUser;
+  error: string | null;
+  onRetry: () => void;
+}) {
   return (
     <>
       <EditorTopBar user={user} />
@@ -59,14 +85,7 @@ export function DocumentLoader({
             <p role="alert" className="mb-4">
               {error}
             </p>
-            <Button
-              onClick={() => {
-                setError(null);
-                setAttempt((count) => count + 1);
-              }}
-            >
-              Try again
-            </Button>
+            <Button onClick={onRetry}>Try again</Button>
           </>
         ) : (
           <div role="status">

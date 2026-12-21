@@ -4,6 +4,8 @@ import { toast } from "sonner";
 import { api } from "./api";
 
 let createdId: string | null = null;
+/** Shared by the button, the shortcut and the palette. */
+let isRunning = false;
 /** Documents made here that the list hasn't shown yet. */
 const unseen = new Set<string>();
 
@@ -33,13 +35,16 @@ export function useNewDocument() {
   const [isCreating, setIsCreating] = useState(false);
 
   const create = async () => {
-    if (isCreating) return;
+    if (isRunning) return;
+    isRunning = true;
     setIsCreating(true);
     try {
       router.push(`/documents/${await createDocument()}`);
     } catch (error) {
       toast.error(`Couldn't create a document. ${(error as Error).message}`);
       setIsCreating(false);
+    } finally {
+      isRunning = false;
     }
   };
 

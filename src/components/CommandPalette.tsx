@@ -95,7 +95,8 @@ export function CommandPalette({
 
       const target = event.target as HTMLElement;
       if (!isDashboard || hasModifier) return;
-      if (target.closest("input, dialog, [role=menu]")) return;
+      if (target.closest("input, [role=menu]")) return;
+      if (document.querySelector("dialog[open]")) return;
 
       if (key === "arrowdown" || key === "arrowup") {
         const rows = [...document.querySelectorAll<HTMLElement>("[data-row-link]")];
@@ -142,7 +143,7 @@ export function CommandPalette({
         className="palette mx-auto mt-[16vh] w-[560px] max-w-[calc(100vw-32px)] overflow-hidden rounded-lg bg-bg p-0 text-ink shadow-pop"
       >
         {isOpen && (
-          <Command label="Search and actions" filter={filter} loop>
+          <Command label="Search and actions" filter={filter} loop vimBindings={false}>
             <Command.Input
               ref={field}
               value={query}
@@ -151,9 +152,11 @@ export function CommandPalette({
               className="h-12 w-full border-b border-line bg-bg px-4 text-[15px] outline-none placeholder:text-muted"
             />
             <Command.List className="max-h-[min(360px,50vh)] scroll-py-1 overflow-y-auto overscroll-contain p-1 [&_[cmdk-group-heading]]:px-3 [&_[cmdk-group-heading]]:pt-2 [&_[cmdk-group-heading]]:pb-1 [&_[cmdk-group-heading]]:text-meta [&_[cmdk-group-heading]]:text-muted">
-              <Command.Empty className="px-3 py-6 text-center text-muted">
-                Nothing matches “{query.trim()}”.
-              </Command.Empty>
+              {(loaded || !hasFailed) && (
+                <Command.Empty className="px-3 py-6 text-center text-muted">
+                  {loaded ? `Nothing matches “${query.trim()}”.` : "Loading documents…"}
+                </Command.Empty>
+              )}
               {listed.length > 0 && (
                 <Command.Group heading={query.trim() ? "Documents" : "Recent documents"}>
                   {listed.map((doc) => (
@@ -208,7 +211,7 @@ export function CommandPalette({
             </Command.List>
             {hasFailed && (
               <p role="alert" className="border-t border-line px-4 py-2 text-meta text-danger-text">
-                Couldn&apos;t load your latest documents.
+                Couldn&apos;t load your documents.
               </p>
             )}
           </Command>

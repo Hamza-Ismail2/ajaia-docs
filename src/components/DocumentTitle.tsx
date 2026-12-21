@@ -9,6 +9,7 @@ import {
 } from "react";
 import { toast } from "sonner";
 import { clearJustCreated, isJustCreated } from "@/lib/newDocument";
+import { registerSource } from "@/lib/pendingSaves";
 import { MAX_TITLE_LENGTH } from "@/lib/validation";
 
 export type DocumentTitleHandle = {
@@ -21,6 +22,7 @@ export function DocumentTitle({
   id,
   title,
   onRename,
+  isUnsaved,
   onEnter,
   ref,
 }: {
@@ -28,10 +30,17 @@ export function DocumentTitle({
   title: string;
   /** Resolves to the title that ends up saved. */
   onRename: (title: string) => Promise<string>;
+  isUnsaved: (title: string) => boolean;
   onEnter: () => void;
   ref: Ref<DocumentTitleHandle>;
 }) {
   const [draft, setDraft] = useState(title);
+  /** The draft, for code that runs after this has left the page. */
+  const latestDraft = useRef(title);
+  const changeDraft = (next: string) => {
+    latestDraft.current = next;
+    setDraft(next);
+  };
   const input = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -44,20 +53,36 @@ export function DocumentTitle({
   }, [id]);
 
   const save = async () => {
-    const next = draft.trim();
+    const next = latestDraft.current.trim();
     if (!next) {
-      setDraft(title);
+      changeDraft(title);
       toast("A title can't be empty, so the old one was kept.");
       return true;
     }
-    setDraft(next);
+    changeDraft(next);
     const saved = await onRename(next);
     // Roll back, unless the title has been edited again since.
-    setDraft((current) => (current === next ? saved : current));
+    if (latestDraft.current === next) changeDraft(saved);
     return saved === next;
   };
 
   useImperativeHandle(ref, () => ({ save }));
+
+  // Refreshing, closing the tab or going back must not lose a title that is
+  // still being typed. A failed rename rolls back, so it never stays unsaved.
+  const latest = useRef({ save, isUnsaved });
+  useEffect(() => {
+    latest.current = { save, isUnsaved };
+  });
+  useEffect(() => {
+    const hasDraft = () => latest.current.isUnsaved(latestDraft.current);
+    return registerSource({
+      flush: async () => !hasDraft() || latest.current.save(),
+      hasFailed: () => false,
+      handOff: () => !hasDraft(),
+      discard: () => {},
+    });
+  }, []);
 
   return (
     <input
@@ -66,7 +91,7 @@ export function DocumentTitle({
       placeholder="Untitled"
       value={draft}
       maxLength={MAX_TITLE_LENGTH}
-      onChange={(event) => setDraft(event.target.value)}
+      onChange={(event) => changeDraft(event.target.value)}
       onBlur={save}
       onKeyDown={(event) => {
         // Enter can also confirm a character from an input method.

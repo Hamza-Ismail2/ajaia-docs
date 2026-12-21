@@ -2,18 +2,15 @@ import { ArrowLeft } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import type { SessionUser } from "@/server/session";
-import { CommandPalette } from "./CommandPalette";
 import { UserMenu } from "./UserMenu";
 
 export function EditorTopBar({
   title,
   user,
-  canShare,
   children,
 }: {
   title?: string;
   user: SessionUser;
-  canShare?: boolean;
   children?: ReactNode;
 }) {
   return (
@@ -37,7 +34,6 @@ export function EditorTopBar({
         {children}
         <UserMenu user={user} />
       </div>
-      <CommandPalette user={user} canShare={canShare} />
     </header>
   );
 }

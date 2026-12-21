@@ -43,7 +43,7 @@ export function DocumentEditor({
   people: SessionUser[];
 }) {
   const router = useRouter();
-  const { title, rename } = useRename(doc.id, doc.title);
+  const { title, rename, isUnsaved } = useRename(doc.id, doc.title);
   const titleRef = useRef<DocumentTitleHandle>(null);
   const [isDeleting, setIsDeleting] = useState(false);
   const [status, setStatus] = useState<SaveStatus>({ kind: "saved" });
@@ -141,7 +141,7 @@ export function DocumentEditor({
 
   return (
     <>
-      <EditorTopBar title={title} user={user} canShare={doc.shares !== null}>
+      <EditorTopBar title={title} user={user}>
         <SavePill
           status={status}
           mustSignIn={mustSignIn}
@@ -197,6 +197,7 @@ export function DocumentEditor({
             id={doc.id}
             title={title}
             onRename={rename}
+            isUnsaved={isUnsaved}
             onEnter={() => editor?.commands.focus("start")}
           />
         ) : (
