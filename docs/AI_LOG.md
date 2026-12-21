@@ -16,4 +16,8 @@ One line per entry is fine. Only log things that mattered.
 | 14:02 | Phase 2 | Agent measured the contrast of the `UI.md` colours and flagged two as too light for text | Engineer approved a spec correction: `--text-faint` is decoration only, error text is `#C62A2F` | Accessibility: 2.6:1 and 3.5:1 are below the 4.5:1 minimum for small text |
 | 14:18 | Phase 2 | Restyle `reviewer` found two ways the agent's editor could show "Saved" for work that wasn't saved | Agent fixed all nine main findings; see `REVIEWS.md` | Failing tests first for the logic, new browser checks for the rest |
 | 14:22 | Phase 2 | Motion pass with the `emil-design-eng` skill | Changed: menus don't animate when used by keyboard; menus and dialogs close faster than they open. Rejected: its slower toasts and extra easing curves | Kept `UI.md` where the two disagree; menu frames measured in Chrome |
+| 14:25 | Phase 2 | Agent's text style menu wrapped "Heading 1" over "Heading 2" | Engineer found it by hand at the gate; agent fixed it | The agent's browser checks clicked the menu but never looked at it; they now check that every item is one line |
+| 14:25 | Phase 2 | Agent's editor gave no hint in an empty document | Engineer asked for a "Start writing…" placeholder | Found by hand at the gate; `lib-checker` showed it isn't in StarterKit, so `@tiptap/extensions` is now a direct dependency (it was already installed) |
+| 14:25 | Phase 2 | Agent showed save times as "02:21 PM" | Engineer asked for "2:21 PM" | Found by hand at the gate; now a browser check |
+| 14:25 | Phase 2 | Engineer asked whether deleting shows a message | Kept: "Deleted <title>" was already there | No check covered it; now checked from the dashboard and the editor |
 | | | | | |
