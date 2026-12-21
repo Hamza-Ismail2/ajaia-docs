@@ -31,4 +31,7 @@ One line per entry is fine. Only log things that mattered.
 | 15:18 | Phase 4 | Agent's import kept a link's text but dropped its address | Engineer found it at the manual Phase 4 gate; now "our site (https://example.com)" | Failing tests first, including raw HTML links, linked images and bare addresses (shown once) |
 | 15:18 | Phase 4 | Agent's "Imported" message offered "Open" for a document that was already open | Engineer found it at the manual Phase 4 gate; "Open" now shows only if the user has moved to another page | Browser check |
 | 15:18 | Phase 4 | Agent offered to raise the 500 KB document limit | Engineer kept it; the error now states the converted size | Listed under known limitations |
+| 15:28 | Phase 5 | Agent's first command palette lost the first letters typed right after Ctrl+K | Agent fixed it by rendering the field before opening the dialog | Found by a browser check that types without waiting, as fast users do |
+| 15:30 | Phase 5 | Agent audited expired sign-in: the editor said only "Sign in to continue", with no way to do so without losing the text | Agent added "Sign in", which opens a new tab, next to "Try again" | Browser check: type while signed out, sign in in the new tab, retry, text is stored |
+| 15:30 | Phase 5 | Agent applied `emil-design-eng` to the polish | The palette and the arrow keys have no animation, because they are used often and by keyboard; the copied icon fades in 150ms | Rejected its stronger icon scaling and blur: more than a small button needs |
 | | | | | |
