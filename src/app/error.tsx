@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
+import { Button } from "@/components/ui/Button";
 
 export default function ErrorPage({
   error,
@@ -12,18 +13,14 @@ export default function ErrorPage({
   useEffect(() => console.error(error), [error]);
 
   return (
-    <main className="mx-auto max-w-md px-6 py-24 text-center">
-      <h1 className="text-2xl font-semibold">Something went wrong</h1>
-      <p className="mt-2 text-gray-600">
-        The page couldn&apos;t load. This is usually temporary.
+    <main className="mx-auto w-[360px] max-w-full px-4 pt-[18vh]">
+      <h1 className="text-xl font-semibold tracking-[-0.02em]">
+        This page couldn&apos;t load
+      </h1>
+      <p className="mt-1 mb-5 text-muted">
+        The server didn&apos;t respond as expected. This is usually temporary.
       </p>
-      <button
-        type="button"
-        onClick={() => retry()}
-        className="mt-6 rounded border border-gray-300 bg-white px-4 py-2 text-sm hover:bg-gray-50"
-      >
-        Try again
-      </button>
+      <Button onClick={() => retry()}>Try again</Button>
     </main>
   );
 }

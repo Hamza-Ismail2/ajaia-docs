@@ -1,8 +1,11 @@
 "use client";
 
+import { ArrowRight } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
+import { api } from "@/lib/api";
 import type { SessionUser } from "@/server/session";
+import { Avatar } from "./ui/Avatar";
 
 export function SignInPicker({ users }: { users: SessionUser[] }) {
   const router = useRouter();
@@ -13,49 +16,48 @@ export function SignInPicker({ users }: { users: SessionUser[] }) {
     startTransition(async () => {
       setError(null);
       try {
-        const response = await fetch("/api/session", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ userId }),
-        });
-        if (!response.ok) {
-          setError((await response.json()).error);
-          return;
-        }
+        await api("/api/session", { method: "POST", body: { userId } });
         router.refresh();
-      } catch {
-        setError("Couldn't sign in. Check your connection and try again.");
+      } catch (cause) {
+        setError((cause as Error).message);
       }
     });
 
   return (
-    <main className="mx-auto w-full max-w-sm px-4 py-24">
-      <h1 className="text-2xl font-semibold">Ajaia Docs</h1>
-      <p className="mt-2 text-sm text-gray-600">
-        Sign in as a demo user. No password is needed.
+    <main className="mx-auto w-[360px] max-w-full px-4 pt-[18vh]">
+      <h1 className="text-xl font-semibold tracking-[-0.02em]">Ajaia Docs</h1>
+      <p className="mt-1 text-muted">
+        Choose a demo account. Auth is mocked for this prototype.
       </p>
-      <ul className="mt-6 divide-y divide-gray-200 rounded-lg border border-gray-200 bg-white">
-        {users.map((user) => (
-          <li key={user.id}>
-            <button
-              type="button"
-              disabled={isPending}
-              onClick={() => signInAs(user.id)}
-              className="w-full px-4 py-3 text-left hover:bg-gray-50 disabled:opacity-50"
-            >
-              <span className="block font-medium">{user.name}</span>
-              <span className="block text-sm text-gray-600">{user.email}</span>
-            </button>
-          </li>
-        ))}
-      </ul>
-      {users.length === 0 && (
-        <p className="mt-4 text-sm text-gray-600">
-          No users found. Run the database seed first.
-        </p>
+      {users.length === 0 ? (
+        <p className="mt-6">No accounts found. Run the database seed first.</p>
+      ) : (
+        <ul className="mt-6 divide-y divide-line border-y border-line">
+          {users.map((user) => (
+            <li key={user.id}>
+              <button
+                type="button"
+                disabled={isPending}
+                onClick={() => signInAs(user.id)}
+                className="group flex w-full items-center gap-3 px-2 py-3 text-left transition-colors hover:bg-hover disabled:opacity-50"
+              >
+                <Avatar name={user.name} size={32} />
+                <span className="flex-1">
+                  <span className="block font-medium">{user.name}</span>
+                  <span className="block text-meta text-muted">{user.email}</span>
+                </span>
+                <ArrowRight
+                  size={16}
+                  strokeWidth={1.75}
+                  className="text-muted opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100"
+                />
+              </button>
+            </li>
+          ))}
+        </ul>
       )}
       {error && (
-        <p role="alert" className="mt-4 text-sm text-red-700">
+        <p role="alert" className="mt-4 text-danger-text">
           {error}
         </p>
       )}
