@@ -1,24 +1,11 @@
 "use client";
 
-import { useRouter } from "nextjs-toploader/app";
-import { useState } from "react";
-import { toast } from "sonner";
-import { createDocument } from "@/lib/newDocument";
+import { useNewDocument } from "@/lib/newDocument";
 import { Button } from "./ui/Button";
+import { Tooltip } from "./ui/Tooltip";
 
 export function NewDocumentButton({ asText = false }: { asText?: boolean }) {
-  const router = useRouter();
-  const [isCreating, setIsCreating] = useState(false);
-
-  const create = async () => {
-    setIsCreating(true);
-    try {
-      router.push(`/documents/${await createDocument()}`);
-    } catch (error) {
-      toast.error(`Couldn't create a document. ${(error as Error).message}`);
-      setIsCreating(false);
-    }
-  };
+  const { isCreating, create } = useNewDocument();
 
   return asText ? (
     <button
@@ -30,8 +17,15 @@ export function NewDocumentButton({ asText = false }: { asText?: boolean }) {
       Create one
     </button>
   ) : (
-    <Button variant="primary" disabled={isCreating} onClick={create}>
-      New document
-    </Button>
+    <Tooltip label="New document" shortcut="C">
+      <Button
+        variant="primary"
+        disabled={isCreating}
+        onClick={create}
+        aria-keyshortcuts="c"
+      >
+        New document
+      </Button>
+    </Tooltip>
   );
 }

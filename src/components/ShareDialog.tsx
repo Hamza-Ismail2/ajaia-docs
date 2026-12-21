@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useId, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { toast } from "sonner";
 import { api } from "@/lib/api";
+import { useCommand } from "@/lib/commands";
 import { createShareList } from "@/lib/shareList";
 import type { SessionUser } from "@/server/session";
 import type { Share } from "@/server/sharing";
@@ -31,6 +32,7 @@ export function ShareDialog({ documentId, owner, people, initialShares }: Props)
   const router = useRouter();
   const path = `/api/documents/${documentId}/shares`;
   const [isOpen, setIsOpen] = useState(false);
+  useCommand("share", () => setIsOpen(true));
   const [shares, setShares] = useState(initialShares);
   const [shareList] = useState(() =>
     createShareList({

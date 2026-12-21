@@ -1,3 +1,4 @@
+import { CommandPalette, SearchButton } from "@/components/CommandPalette";
 import { DocumentList } from "@/components/DocumentList";
 import { ImportButton } from "@/components/ImportButton";
 import { NewDocumentButton } from "@/components/NewDocumentButton";
@@ -22,6 +23,7 @@ export default async function HomePage() {
       <header className="flex h-14 items-center justify-between border-b border-line px-4">
         <span className="font-semibold tracking-[-0.01em]">Ajaia Docs</span>
         <div className="flex items-center gap-3">
+          <SearchButton />
           <span id="import-hint" className="text-meta text-muted">
             .txt or .md, up to 1 MB
           </span>
@@ -30,6 +32,12 @@ export default async function HomePage() {
           <UserMenu user={user} />
         </div>
       </header>
+      <CommandPalette
+        key={user.id}
+        user={user}
+        documents={[...owned, ...shared]}
+        isDashboard
+      />
       <main className="mx-auto w-full max-w-[960px] px-4 pt-10 pb-24">
         <h1 className="sr-only">Documents</h1>
         <section aria-labelledby="mine">

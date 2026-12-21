@@ -4,10 +4,13 @@ import { useRouter } from "nextjs-toploader/app";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { checkImportFile, IMPORT_EXTENSIONS } from "@/lib/importRules";
+import { markUnseen } from "@/lib/newDocument";
 import { uploadImport } from "@/lib/uploadImport";
 import { Button } from "./ui/Button";
+import { Tooltip } from "./ui/Tooltip";
 
-export function ImportButton({ asText = false }: { asText?: boolean }) {
+/** Lets the user choose a file and imports it. Render `input` for it to work. */
+export function useImport() {
   const router = useRouter();
   const input = useRef<HTMLInputElement>(null);
   const [isImporting, setIsImporting] = useState(false);
@@ -21,6 +24,7 @@ export function ImportButton({ asText = false }: { asText?: boolean }) {
   }, []);
 
   const importFile = async (file: File) => {
+    if (isImporting) return;
     const check = checkImportFile(file);
     if (!check.ok) {
       toast.error(`Couldn't import ${file.name}. ${check.message}`);
@@ -38,6 +42,7 @@ export function ImportButton({ asText = false }: { asText?: boolean }) {
           duration: Infinity,
         }),
       );
+      markUnseen(document.id);
       const open = () => router.push(`/documents/${document.id}`);
       // Someone who has moved on to another page is offered the document
       // instead of being pulled away.
@@ -58,10 +63,10 @@ export function ImportButton({ asText = false }: { asText?: boolean }) {
     }
   };
 
-  const choose = () => input.current?.click();
-
-  return (
-    <>
+  return {
+    isImporting,
+    choose: () => input.current?.click(),
+    input: (
       <input
         ref={input}
         type="file"
@@ -74,6 +79,16 @@ export function ImportButton({ asText = false }: { asText?: boolean }) {
           if (file) void importFile(file);
         }}
       />
+    ),
+  };
+}
+
+export function ImportButton({ asText = false }: { asText?: boolean }) {
+  const { isImporting, choose, input } = useImport();
+
+  return (
+    <>
+      {input}
       {asText ? (
         <button
           type="button"
@@ -84,14 +99,17 @@ export function ImportButton({ asText = false }: { asText?: boolean }) {
           import a .txt or .md file
         </button>
       ) : (
-        <Button
-          disabled={isImporting}
-          onClick={choose}
-          aria-describedby="import-hint"
-          className="w-24"
-        >
-          {isImporting ? "Importing…" : "Import"}
-        </Button>
+        <Tooltip label="Import a file" shortcut="I">
+          <Button
+            disabled={isImporting}
+            onClick={choose}
+            aria-describedby="import-hint"
+            aria-keyshortcuts="i"
+            className="w-24"
+          >
+            {isImporting ? "Importing…" : "Import"}
+          </Button>
+        </Tooltip>
       )}
     </>
   );

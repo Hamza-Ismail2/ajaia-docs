@@ -1,16 +1,18 @@
 "use client";
 
-import { LogOut } from "lucide-react";
+import { LogOut, Search } from "lucide-react";
 import { useRouter } from "nextjs-toploader/app";
 import { useState } from "react";
 import { toast } from "sonner";
 import { api } from "@/lib/api";
+import { runCommand, useCommand } from "@/lib/commands";
 import { discardFailedSaves, flushPendingSaves } from "@/lib/pendingSaves";
 import type { SessionUser } from "@/server/session";
 import { Avatar } from "./ui/Avatar";
 import { Button } from "./ui/Button";
 import { Dialog } from "./ui/Dialog";
 import { Menu, MenuItem } from "./ui/Menu";
+import { Shortcut } from "./ui/Shortcut";
 
 export function UserMenu({ user }: { user: SessionUser }) {
   const router = useRouter();
@@ -38,6 +40,9 @@ export function UserMenu({ user }: { user: SessionUser }) {
     setIsSwitching(false);
     setIsConfirming(true);
   };
+  useCommand("switch-user", () => {
+    if (!isSwitching) void switchUser();
+  });
 
   return (
     <>
@@ -55,6 +60,18 @@ export function UserMenu({ user }: { user: SessionUser }) {
             </div>
             <MenuItem
               className="mt-1"
+              onClick={() => {
+                close();
+                runCommand("palette");
+              }}
+            >
+              <Search size={16} strokeWidth={1.75} />
+              Search
+              <span className="ml-auto pl-6 text-muted">
+                <Shortcut keys="Mod+K" />
+              </span>
+            </MenuItem>
+            <MenuItem
               onClick={() => {
                 close();
                 void switchUser();

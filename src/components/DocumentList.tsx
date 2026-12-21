@@ -7,6 +7,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { api } from "@/lib/api";
+import { isUnseen, markSeen } from "@/lib/newDocument";
 import { useRename } from "@/lib/useRename";
 import { MAX_TITLE_LENGTH } from "@/lib/validation";
 import type { DocumentSummary } from "@/server/repo";
@@ -46,6 +47,9 @@ export function DocumentList({ documents, isShared = false, now }: Props) {
           {visible.map((doc) => (
             <motion.li
               key={doc.id}
+              layout="position"
+              initial={{ height: 0, opacity: 0 }}
+              animate={{ height: "auto", opacity: 1 }}
               exit={{ height: 0, opacity: 0, overflow: "hidden" }}
               transition={{ duration: 0.2, inherit: true }}
               className="border-b border-line"
@@ -93,6 +97,11 @@ function Row({
   /** Set when a rename ends by keyboard, so focus isn't lost with the input. */
   const shouldFocusLink = useRef(false);
   const href = `/documents/${doc.id}`;
+  const [isNew] = useState(() => isUnseen(doc.id));
+
+  useEffect(() => {
+    markSeen(doc.id);
+  }, [doc.id]);
 
   useEffect(() => {
     if (isRenaming || !shouldFocusLink.current) return;
@@ -107,7 +116,10 @@ function Row({
   };
 
   return (
-    <div className="group relative flex h-[52px] items-center gap-3 px-2 transition-colors hover:bg-hover">
+    <div
+      data-new={isNew}
+      className="document-row group relative flex h-[52px] items-center gap-3 px-2 transition-colors hover:bg-hover"
+    >
       {isRenaming ? (
         <input
           autoFocus
@@ -135,6 +147,7 @@ function Row({
         // The link's ::after covers the row, so all of it is clickable.
         <Link
           ref={link}
+          data-row-link
           href={href}
           className="min-w-0 flex-1 truncate font-medium outline-none after:absolute after:inset-0 focus-visible:after:rounded-md focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-accent"
         >
