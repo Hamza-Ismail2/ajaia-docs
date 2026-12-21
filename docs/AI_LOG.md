@@ -12,4 +12,6 @@ One line per entry is fine. Only log things that mattered.
 | 13:41 | Phase 0 | Agent noticed `CLAUDE.md` was truncated on paste (same spot every time, line 71) | Repaired from text the engineer supplied | Diff reviewed before committing |
 | 13:50 | Phase 2 | `lib-checker` found that TipTap 3 `trailingNode` edits a document on first click | Disabled it | Opening a document would have triggered an autosave; a browser test confirms clicking in sends no request |
 | 13:55 | Phase 2 | Agent autosave flushed on refresh, but the reloaded page could show the older text | Agent changed it to finish the save before loading | Found by driving the app in Chrome; typing after the refresh would have overwritten saved words |
+| 14:00 | Phase 2 | Phase 2 `reviewer` reproduced two ways the agent's autosave could lose text when a save failed while leaving | Agent fixed both, with failing tests first; see `REVIEWS.md` | Unit tests with fake timers, plus browser checks with the server cut off |
+| 14:02 | Phase 2 | Agent measured the contrast of the `UI.md` colours and flagged two as too light for text | Engineer approved a spec correction: `--text-faint` is decoration only, error text is `#C62A2F` | Accessibility: 2.6:1 and 3.5:1 are below the 4.5:1 minimum for small text |
 | | | | | |

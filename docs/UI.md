@@ -29,16 +29,17 @@ Read this before building any UI. If a choice isn't covered here, pick the calme
 --border-strong: #D4D4D8
 --text:          #0A0A0A
 --text-muted:    #6B6B6B
---text-faint:    #A1A1A1
+--text-faint:    #A1A1A1   /* non-text decoration only: too light to read (2.6:1) */
 --accent:        #635BFF   /* Stripe-like indigo; used sparingly: focus rings, primary button, links */
 --accent-soft:   #F0EFFF
---danger:        #E5484D
+--danger:        #E5484D   /* fills and icons */
+--danger-text:   #C62A2F   /* error and destructive text (5:1 on --danger-soft) */
 --danger-soft:   #FFF0F0
 --success:       #30A46C
 ```
 Rule: 95% of the screen is white, grey and black. The accent appears on at most one or two elements per view.
 
-**Typography:** Geist Sans (already wired by create-next-app via `next/font`); Geist Mono for shortcuts/kbd.
+**Typography:** Geist Sans, and Geist Mono for shortcuts/kbd. Loaded with `next/font/local` from `src/fonts`, so builds need no download.
 ```
 UI text:      14px / 20px, weight 400–500, letter-spacing -0.006em
 Small/meta:   12.5px / 16px, --text-muted
@@ -83,11 +84,11 @@ Press feedback on buttons: `active:scale-[0.98]`. Respect `prefers-reduced-motio
 
 ## 4. Signature interactions (these create the premium feel; build all of them)
 
-1. **Hold to delete.** Delete button shows "Hold to delete". On pointer down, a red fill sweeps left→right over 1.2s (`--danger-soft` background, `--danger` text). Release early → fill retracts in 150ms, nothing happens. Complete → row collapses (height + opacity, 200ms) and the document is deleted. Keyboard: holding Enter/Space works the same. Use it on the dashboard row menu and on the editor page. Pure CSS transition + pointer events; no library.
-2. **Save status that feels alive but quiet.** "Saving…" in `--text-faint` with a 6px pulsing dot → "Saved" with a check that fades in, then after 2s settles to "Saved 12:41" in muted text. Errors: "Couldn't save — retrying" in `--danger`, persistent until resolved.
+1. **Hold to delete.** Delete button shows "Hold to delete". On pointer down, a red fill sweeps left→right over 1.2s (`--danger-soft` background, `--danger-text` text). Release early → fill retracts in 150ms, nothing happens. Complete → row collapses (height + opacity, 200ms) and the document is deleted. Keyboard: holding Enter/Space works the same. Use it on the dashboard row menu and on the editor page. Pure CSS transition + pointer events; no library.
+2. **Save status that feels alive but quiet.** "Saving…" in `--text-muted` with a 6px pulsing dot (`--text-faint`) → "Saved" with a check that fades in, then after 2s settles to "Saved 12:41" in muted text. Errors: "Couldn't save — retrying" in `--danger-text`, persistent until resolved.
 3. **Optimistic UI.** Create, rename, share and unshare update the UI instantly and roll back with a toast if the request fails. "New document" navigates straight to the editor with the title focused.
 4. **Toasts** (`sonner`, bottom-center, small, dark `#0A0A0A` pill with white text, 180ms slide+fade): "Shared with Bob", "Imported notes.md", "Access removed — Undo". Undo where the action is reversible (unshare).
-5. **Keyboard-first:** `⌘/Ctrl+B/I/U`, `⌘⇧7/8` lists, `⌘S` shows "Saved" (no-op save flush), `Esc` closes dialogs, `N` on dashboard creates a document, `/` focuses search if built. Show shortcuts in tooltips with `<kbd>` styling.
+5. **Keyboard-first:** `⌘/Ctrl+B/I/U`, `⌘⇧7/8` lists, `⌘S` shows "Saved" (no-op save flush), `Esc` closes dialogs, `C` on the dashboard creates a document, `/` focuses search if built. Show shortcuts in tooltips with `<kbd>` styling.
 6. **Share dialog:** 440px, `--shadow-pop`. Email input with inline suggestions of the seeded users (avatar + name + email) as you type; Enter adds. Below: "People with access" list: owner row ("Owner", not removable), each shared user with a `Remove` text button on hover. Inline validation messages under the field, never alerts ("No user with that email", "You already own this document").
 7. **Import:** dashboard "Import" opens the file picker; also support **drag a file anywhere onto the dashboard**: a full-page hairline-dashed overlay "Drop a .txt or .md file to import (max 1 MB)". Rejected types get a precise toast.
 8. **Skeletons, not spinners:** dashboard rows and the editor body show grey shimmer blocks matching the final layout while loading.

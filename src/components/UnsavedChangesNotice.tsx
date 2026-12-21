@@ -34,18 +34,22 @@ export function UnsavedChangesNotice() {
   return (
     <div
       role="alert"
-      className="flex items-center justify-center gap-4 border-b border-red-200 bg-red-50 px-6 py-2 text-sm text-red-800"
+      className="flex items-center justify-center gap-4 bg-danger-soft px-4 py-2 text-danger-text"
     >
       <span>Your latest changes to a document couldn&apos;t be saved.</span>
       <button
         type="button"
         disabled={isRetrying}
         onClick={retry}
-        className="font-medium underline disabled:opacity-50"
+        className="rounded-sm font-medium underline underline-offset-2 disabled:opacity-50"
       >
         {isRetrying ? "Trying…" : "Try again"}
       </button>
-      <button type="button" onClick={discardFailedSaves} className="underline">
+      <button
+        type="button"
+        onClick={discardFailedSaves}
+        className="rounded-sm underline underline-offset-2"
+      >
         Discard changes
       </button>
     </div>

@@ -1,38 +1,255 @@
 @import "tailwindcss";
 
-/* Document text. Tailwind's reset removes heading and list styles. */
+/* Design tokens: see docs/UI.md, section 2. */
+:root {
+  --bg: #ffffff;
+  --bg-subtle: #fafafa;
+  --bg-hover: #f4f4f5;
+  --border: #eaeaea;
+  --border-strong: #d4d4d8;
+  --text: #0a0a0a;
+  --text-muted: #6b6b6b;
+  --text-faint: #a1a1a1; /* decoration only, too light for text */
+  --accent: #635bff;
+  --accent-soft: #f0efff;
+  --danger: #e5484d;
+  --danger-text: #c62a2f;
+  --danger-soft: #fff0f0;
+  --success: #30a46c;
+  --shadow-floating:
+    0 0 0 1px rgb(0 0 0 / 0.06), 0 4px 12px rgb(0 0 0 / 0.06),
+    0 12px 32px rgb(0 0 0 / 0.08);
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-subtle: var(--bg-subtle);
+  --color-hover: var(--bg-hover);
+  --color-line: var(--border);
+  --color-line-strong: var(--border-strong);
+  --color-ink: var(--text);
+  --color-muted: var(--text-muted);
+  --color-faint: var(--text-faint);
+  --color-accent: var(--accent);
+  --color-accent-soft: var(--accent-soft);
+  --color-danger: var(--danger);
+  --color-danger-text: var(--danger-text);
+  --color-danger-soft: var(--danger-soft);
+  --color-success: var(--success);
+  --shadow-pop: var(--shadow-floating);
+  --font-sans: var(--font-geist-sans), system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
+  --text-ui: 14px;
+  --text-ui--line-height: 20px;
+  --text-meta: 12.5px;
+  --text-meta--line-height: 16px;
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --default-transition-duration: 120ms;
+  --default-transition-timing-function: var(--ease-out);
+}
+
+@layer base {
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-size: 14px;
+    line-height: 20px;
+    letter-spacing: -0.006em;
+    font-feature-settings: "cv11", "ss01";
+  }
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--border-strong) transparent;
+  }
+  ::selection {
+    background: var(--accent-soft);
+  }
+  :focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+  button:not(:disabled) {
+    cursor: pointer;
+  }
+}
+
+@utility press {
+  @media (prefers-reduced-motion: no-preference) {
+    transition-property: background-color, color, border-color, opacity, scale;
+    &:active:not(:disabled) {
+      scale: 0.98;
+    }
+  }
+}
+
+/* Document text */
 .doc-content {
-  min-height: 65vh;
-  padding: 3rem 4rem;
-  line-height: 1.65;
+  min-height: 60vh;
+  padding-bottom: 30vh;
+  font-size: 16px;
+  line-height: 28px;
+  letter-spacing: normal;
   overflow-wrap: anywhere;
   outline: none;
+  caret-color: var(--accent);
 }
 .doc-content > * + * {
-  margin-top: 0.75em;
+  margin-top: 12px;
 }
 .doc-content h1,
 .doc-content h2,
 .doc-content h3 {
   font-weight: 600;
-  line-height: 1.25;
+  letter-spacing: -0.02em;
 }
 .doc-content h1 {
-  font-size: 1.875rem;
+  font-size: 28px;
+  line-height: 36px;
 }
 .doc-content h2 {
-  font-size: 1.5rem;
+  font-size: 22px;
+  line-height: 30px;
 }
 .doc-content h3 {
-  font-size: 1.2rem;
+  font-size: 18px;
+  line-height: 26px;
+}
+.doc-content > * + h1 {
+  margin-top: 40px;
+}
+.doc-content > * + h2 {
+  margin-top: 32px;
+}
+.doc-content > * + h3 {
+  margin-top: 24px;
 }
 .doc-content ul,
 .doc-content ol {
-  padding-left: 1.5rem;
+  padding-left: 24px;
 }
 .doc-content ul {
   list-style: disc;
 }
 .doc-content ol {
   list-style: decimal;
+}
+
+/* Hold to delete: the fill sweeps while held and retracts on release. */
+.hold-fill {
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 150ms var(--ease-out);
+}
+[data-holding="true"] > .hold-fill {
+  transform: scaleX(1);
+  transition: transform var(--hold-ms) linear;
+}
+@keyframes shake {
+  25% {
+    transform: translateX(-3px);
+  }
+  50% {
+    transform: translateX(3px);
+  }
+  75% {
+    transform: translateX(-2px);
+  }
+}
+[data-shaking="true"] {
+  animation: shake 200ms var(--ease-out);
+}
+
+/* Save hairline under the toolbar */
+.save-line {
+  opacity: 0;
+  transform: scaleX(0);
+  transform-origin: left;
+}
+.save-line[data-state="sending"] {
+  opacity: 1;
+  transform: scaleX(0.85);
+  transition: transform 280ms var(--ease-out);
+}
+.save-line[data-state="done"] {
+  transform: scaleX(1);
+  transition:
+    transform 120ms var(--ease-out),
+    opacity 160ms var(--ease-out) 120ms;
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes pulse-dot {
+  50% {
+    opacity: 0.35;
+  }
+}
+
+/* Dialog */
+dialog.app-dialog {
+  opacity: 0;
+  scale: 0.98;
+  transition:
+    opacity 240ms var(--ease-out),
+    scale 240ms var(--ease-out),
+    overlay 240ms allow-discrete,
+    display 240ms allow-discrete;
+}
+dialog.app-dialog[open] {
+  opacity: 1;
+  scale: 1;
+}
+dialog.app-dialog::backdrop {
+  background: rgb(0 0 0 / 0.2);
+  opacity: 0;
+  transition: opacity 240ms var(--ease-out);
+}
+dialog.app-dialog[open]::backdrop {
+  opacity: 1;
+}
+@starting-style {
+  dialog.app-dialog[open] {
+    opacity: 0;
+    scale: 0.98;
+  }
+  dialog.app-dialog[open]::backdrop {
+    opacity: 0;
+  }
+}
+
+/* Sonner animates for 400ms by default. */
+[data-sonner-toaster] [data-sonner-toast] {
+  transition-duration: 180ms;
+}
+
+/* Reduced motion: keep fades, drop movement. */
+@media (prefers-reduced-motion: reduce) {
+  .hold-fill {
+    transform: none;
+    opacity: 0;
+    transition: opacity 150ms;
+  }
+  [data-holding="true"] > .hold-fill {
+    transform: none;
+    opacity: 1;
+    transition: opacity var(--hold-ms) linear;
+  }
+  [data-shaking="true"] {
+    animation: none;
+  }
+  .save-line,
+  .save-line[data-state] {
+    transform: none;
+    transition: opacity 160ms;
+  }
+  dialog.app-dialog,
+  dialog.app-dialog[open] {
+    scale: none;
+  }
+  #nprogress .bar {
+    transform: none !important;
+  }
 }
