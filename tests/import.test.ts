@@ -487,12 +487,23 @@ describe("importDocument", () => {
   });
 
   // The parser pads every row to the header's width, so a small file can fill the memory.
-  it("rejects a table that would expand to millions of cells before parsing it", async () => {
-    const wide = `|${"a|".repeat(1_000)}\n|${"-|".repeat(1_000)}\n${"|x|\n".repeat(4_000)}`;
+  it.each([
+    ["|x|", "|x|\n"],
+    ["|-|, which looks like a new header", "|-|\n|x|\n"],
+    ["a non-breaking space, which looks blank", "\u00A0\n|x|\n"],
+  ])("rejects a table expanding to millions of cells before parsing it: %s", async (_, rows) => {
+    const body = rows.repeat(8_000 / rows.split("\n").length);
+    const wide = `|${"a|".repeat(1_000)}\n|${"-|".repeat(1_000)}\n${body}`;
     const started = performance.now();
     expect(await importAs("a.md", wide)).toMatchObject({ ok: false, error: "TOO_LARGE" });
     expect(performance.now() - started).toBeLessThan(300);
   }, 30_000);
+
+  it("handles a very long line of dashes without slowing down", async () => {
+    const started = performance.now();
+    expect(await importAs("a.md", `${"-".repeat(200_000)}x`)).toMatchObject({ ok: true });
+    expect(performance.now() - started).toBeLessThan(2_000);
+  }, 60_000);
 
   it("rejects a huge list without spending seconds converting it", async () => {
     const started = performance.now();

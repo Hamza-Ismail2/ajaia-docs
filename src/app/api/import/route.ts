@@ -8,7 +8,7 @@ const MAX_REQUEST_BYTES = MAX_IMPORT_BYTES + 16 * 1024;
 
 export async function POST(request: Request) {
   return respond(async (userId) => {
-    // Refused before reading, so a huge upload isn't held in memory.
+    // Browsers declare the length, so a huge upload is refused unread.
     if (Number(request.headers.get("content-length")) > MAX_REQUEST_BYTES) {
       return {
         ok: false,
