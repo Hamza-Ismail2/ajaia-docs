@@ -74,7 +74,7 @@ Rejected:
 - Sharing one "importing" state between the two Import controls of an empty list: two imports at once are harmless, each creates its own document.
 - Dropping the time limits in tests: they are set far above the normal time, and speed is the behaviour being tested.
 
-## 2026-12-21 — Final review (08b38ba..8ea6575)
+## 2026-12-21 — Final review (cbf7263..8ea6575)
 Verdict: SHIP WITH FIXES, resolved below. No access-control holes found.
 
 Fixed (failing test first where the bug was in logic):

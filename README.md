@@ -6,6 +6,8 @@ A lightweight collaborative document editor: create a document, format it, have 
 
 Design and tradeoffs: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)
 
+How AI was used and checked: [docs/AI_WORKFLOW.md](docs/AI_WORKFLOW.md)
+
 ## Try it in 2 minutes
 
 There are no passwords. Pick a demo account on the first page:
