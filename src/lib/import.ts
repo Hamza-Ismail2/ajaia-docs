@@ -1,7 +1,14 @@
 import { generateJSON } from "@tiptap/html/server";
 import { Marked } from "marked";
 import { editorExtensions } from "./editorExtensions";
-import { MAX_TITLE_LENGTH, type DocContent } from "./validation";
+import { MAX_CONTENT_BYTES, MAX_TITLE_LENGTH, type DocContent } from "./validation";
+
+/** Markdown that can't become a document. */
+export class ImportError extends Error {
+  constructor(readonly reason: "TOO_LARGE" | "TOO_DEEP") {
+    super(reason);
+  }
+}
 
 /** Null if the bytes aren't UTF-8 text. */
 export function decodeText(bytes: Uint8Array): string | null {
@@ -64,8 +71,23 @@ const markdown = new Marked({
   },
 });
 
+/** The smallest node the editor stores, {"type":"hardBreak"}, takes 20 bytes. */
+const MAX_ELEMENTS = MAX_CONTENT_BYTES / 20;
+
+/** True if the result can't fit the storage limit. List items count twice: each holds a paragraph. */
+const hasTooManyElements = (html: string) =>
+  (html.match(/<[a-z]/gi)?.length ?? 0) + (html.match(/<li\b/gi)?.length ?? 0) > MAX_ELEMENTS;
+
 /** The editor's schema is the sanitiser: scripts and attributes have no place in it. */
 export function markdownToContent(source: string): DocContent {
-  const html = markdown.parse(source, { async: false });
-  return generateJSON(html, editorExtensions) as DocContent;
+  try {
+    const html = markdown.parse(source, { async: false });
+    // Building the DOM is quadratic, so find out before it rather than after.
+    if (hasTooManyElements(html)) throw new ImportError("TOO_LARGE");
+    return generateJSON(html, editorExtensions) as DocContent;
+  } catch (error) {
+    // Both libraries recurse, so deep nesting overflows the stack.
+    if (error instanceof RangeError) throw new ImportError("TOO_DEEP");
+    throw error;
+  }
 }

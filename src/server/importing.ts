@@ -1,15 +1,22 @@
 import {
   decodeText,
+  ImportError,
   markdownToContent,
   textToContent,
   titleFromFileName,
 } from "@/lib/import";
 import { checkImportFile } from "@/lib/importRules";
-import { contentSchema } from "@/lib/validation";
+import { contentSchema, type DocContent } from "@/lib/validation";
 import type { DocumentRepo } from "./repo";
 import type { Result } from "./result";
 
 export type ImportFile = { name: string; bytes: Uint8Array };
+
+const tooLarge = {
+  ok: false,
+  error: "TOO_LARGE",
+  message: "This file has too much text for one document (500 KB maximum).",
+} as const;
 
 /** Creates a document from a file, owned by the user who uploaded it. */
 export async function importDocument(
@@ -26,17 +33,19 @@ export async function importDocument(
   }
   if (!text.trim()) return { ok: false, error: "INVALID", message: "This file is empty." };
 
-  // The same limit as saving: a document that opens must also be editable.
-  const content = contentSchema.safeParse(
-    check.extension === ".md" ? markdownToContent(text) : textToContent(text),
-  );
-  if (!content.success) {
-    return {
-      ok: false,
-      error: "TOO_LARGE",
-      message: "This file has too much text for one document (500 KB maximum).",
-    };
+  let converted: DocContent;
+  try {
+    converted = check.extension === ".md" ? markdownToContent(text) : textToContent(text);
+  } catch (error) {
+    if (!(error instanceof ImportError)) throw error;
+    return error.reason === "TOO_LARGE"
+      ? tooLarge
+      : { ok: false, error: "INVALID", message: "This file is nested too deeply to import." };
   }
+
+  // The same limit as saving: a document that opens must also be editable.
+  const content = contentSchema.safeParse(converted);
+  if (!content.success) return tooLarge;
 
   const { id, title } = await repo.create({
     ownerId: userId,
