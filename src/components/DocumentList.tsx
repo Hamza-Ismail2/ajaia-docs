@@ -1,7 +1,7 @@
 "use client";
 
 import { Ellipsis, Pencil } from "lucide-react";
-import { AnimatePresence, motion } from "motion/react";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
@@ -26,6 +26,8 @@ export function DocumentList({ documents, isShared = false, now }: Props) {
   const router = useRouter();
   // Shown before the server confirms, and rolled back if it refuses.
   const [removed, setRemoved] = useState<ReadonlySet<string>>(new Set());
+  // With reduced motion, rows only fade.
+  const collapsed = useReducedMotion() ? { opacity: 0 } : { height: 0, opacity: 0 };
   const visible = documents.filter((doc) => !removed.has(doc.id));
 
   const remove = async (id: string, title: string) => {
@@ -48,9 +50,9 @@ export function DocumentList({ documents, isShared = false, now }: Props) {
             <motion.li
               key={doc.id}
               layout="position"
-              initial={{ height: 0, opacity: 0 }}
+              initial={collapsed}
               animate={{ height: "auto", opacity: 1 }}
-              exit={{ height: 0, opacity: 0, overflow: "hidden" }}
+              exit={{ ...collapsed, overflow: "hidden" }}
               transition={{ duration: 0.2, inherit: true }}
               className="border-b border-line"
             >

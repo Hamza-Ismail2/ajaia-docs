@@ -1,6 +1,6 @@
 "use client";
 
-import { AnimatePresence, motion } from "motion/react";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { useRouter } from "next/navigation";
 import { useId, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { toast } from "sonner";
@@ -31,6 +31,8 @@ const matches = (person: SessionUser, query: string) =>
 export function ShareDialog({ documentId, owner, people, initialShares }: Props) {
   const router = useRouter();
   const path = `/api/documents/${documentId}/shares`;
+  // With reduced motion, rows only fade.
+  const collapsed = useReducedMotion() ? { opacity: 0 } : { height: 0, opacity: 0 };
   const [isOpen, setIsOpen] = useState(false);
   useCommand("share", () => setIsOpen(true));
   const [shares, setShares] = useState(initialShares);
@@ -236,9 +238,9 @@ export function ShareDialog({ documentId, owner, people, initialShares }: Props)
             {shares.map((share) => (
               <motion.li
                 key={share.userId}
-                initial={{ height: 0, opacity: 0 }}
+                initial={collapsed}
                 animate={{ height: "auto", opacity: 1 }}
-                exit={{ height: 0, opacity: 0, transition: { duration: 0.15, inherit: true } }}
+                exit={{ ...collapsed, transition: { duration: 0.15, inherit: true } }}
                 transition={{ duration: 0.2, inherit: true }}
                 className="group overflow-hidden"
               >
