@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { nextSelection, startingSelection } from "@/lib/paletteSelection";
+import { nextSelection, searchText, startingSelection } from "@/lib/paletteSelection";
 
 const documents = [{ id: "newest" }, { id: "older" }];
 const actions = ["new", "import", "share", "switch"];
@@ -16,6 +16,17 @@ describe("startingSelection", () => {
     const selection = startingSelection(none);
     expect(selection).not.toBe("");
     expect(actions).not.toContain(selection);
+  });
+});
+
+describe("searchText", () => {
+  // The list would search for the spaces, hide most documents and select an action.
+  it("treats spaces on their own as no search", () => {
+    expect(searchText("   ")).toBe("");
+  });
+
+  it("keeps spaces around words, so typing isn't disturbed", () => {
+    expect(searchText("project ")).toBe("project ");
   });
 });
 
