@@ -102,4 +102,22 @@ describe("createRenamer", () => {
     t.saves[0].ok();
     expect(await done).toBe("B");
   });
+
+  it.each([
+    ["the saved title", "A", false],
+    ["the saved title with spaces around it", " A ", false],
+    ["an empty title, which is never saved", "  ", false],
+    ["a title that is still being typed", "Q3 plan", true],
+  ])("tells whether %s would be lost", (_, draft, expected) => {
+    expect(setup().isUnsaved(draft)).toBe(expected);
+  });
+
+  it("counts a title as unsaved until the server confirms it", async () => {
+    const t = setup();
+    const done = t.rename("B");
+    expect(t.isUnsaved("B")).toBe(true);
+    t.saves[0].ok();
+    await done;
+    expect(t.isUnsaved("B")).toBe(false);
+  });
 });

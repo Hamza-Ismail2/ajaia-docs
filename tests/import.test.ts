@@ -171,6 +171,13 @@ describe("splitTitle", () => {
     expect(split(markdown)).toEqual([null, blocksOf(markdownToContent(markdown))]);
   });
 
+  it("finds the title below a logo, which is dropped", () => {
+    expect(split("![logo](a.png)\n\n# Title\n\nBody")).toEqual([
+      "Title",
+      [["paragraph", "Body"]],
+    ]);
+  });
+
   it("leaves an empty paragraph when the heading was everything", () => {
     const { title, content } = splitTitle(markdownToContent("# Only"));
     expect(title).toBe("Only");
@@ -495,6 +502,12 @@ describe("importDocument", () => {
     expect(await importAs("project-notes.md", "## Goals")).toMatchObject({
       ok: true,
       value: { title: "Project notes" },
+    });
+  });
+
+  it("states a converted size over 1 MB in megabytes", async () => {
+    expect(await importAs("a.txt", "a\n\n".repeat(20_000))).toMatchObject({
+      message: "This file is 1.1 MB once converted. A document can hold 500 KB at most.",
     });
   });
 

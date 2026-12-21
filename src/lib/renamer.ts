@@ -43,6 +43,11 @@ export function createRenamer({ title, save, onTitle, onError }: Options) {
       }
       return running ?? Promise.resolve(confirmed);
     },
+    /** True if this title would be lost by leaving now. */
+    isUnsaved(draft: string): boolean {
+      void draft;
+      throw new Error("not implemented");
+    },
     /** Takes over a title that arrived from the server. */
     sync(fromServer: string) {
       if (wanted !== null) return;
