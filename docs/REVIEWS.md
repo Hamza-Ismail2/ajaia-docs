@@ -73,3 +73,22 @@ Deferred:
 Rejected:
 - Sharing one "importing" state between the two Import controls of an empty list: two imports at once are harmless, each creates its own document.
 - Dropping the time limits in tests: they are set far above the normal time, and speed is the behaviour being tested.
+
+## 2026-12-21 — Final review (08b38ba..8ea6575)
+Verdict: SHIP WITH FIXES, resolved below. No access-control holes found.
+
+Fixed (failing test first where the bug was in logic):
+- Must: a title that was still being typed was lost by a refresh, without a warning. The browser now asks first and the title is saved meanwhile; going back saves it too.
+- Should: pressing Ctrl+K again didn't close the palette, because the palette library uses that key itself.
+- Should: single-key shortcuts could act behind an open dialog.
+- Should: the browser's Back button showed a list without the document just made.
+- Should: the palette disappeared when a document finished loading, and said "Nothing matches" before the documents had arrived.
+- Should: a logo above the heading of an imported file brought back the repeated heading.
+- Nits: creating a document twice from two places, rows sliding under reduced motion, a missing test for sizes in MB.
+
+Deferred:
+- YAML front matter in an imported file shows up as text. Listed as a known limitation.
+
+Rejected:
+- Showing `[www.x.com](http://www.x.com)` once: the address differs from the text, and no address may be dropped.
+- Smarter file names ("e-mail" becomes "E mail"): harmless, and the title is easy to change.

@@ -34,4 +34,5 @@ One line per entry is fine. Only log things that mattered.
 | 15:28 | Phase 5 | Agent's first command palette lost the first letters typed right after Ctrl+K | Agent fixed it by rendering the field before opening the dialog | Found by a browser check that types without waiting, as fast users do |
 | 15:30 | Phase 5 | Agent audited expired sign-in: the editor said only "Sign in to continue", with no way to do so without losing the text | Agent added "Sign in", which opens a new tab, next to "Try again" | Browser check: type while signed out, sign in in the new tab, retry, text is stored |
 | 15:30 | Phase 5 | Agent applied `emil-design-eng` to the polish | The palette and the arrow keys have no animation, because they are used often and by keyboard; the copied icon fades in 150ms | Rejected its stronger icon scaling and blur: more than a small button needs |
+| 15:34 | Phase 5 | Agent's editor lost a title that was still being typed when the page was refreshed | Found by the final `reviewer`; agent fixed it and all six "should" findings, see `REVIEWS.md` | Four earlier reviews had missed it. Failing test first, then a browser check for each fix |
 | | | | | |
