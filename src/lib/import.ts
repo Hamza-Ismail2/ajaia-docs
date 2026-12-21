@@ -186,7 +186,10 @@ const textOf = (node: Node): string =>
 
 /** Takes a leading level 1 heading out of the content, to be the title. */
 export function splitTitle(content: DocContent): { title: string | null; content: DocContent } {
-  const [first, ...rest] = (content.content ?? []) as Node[];
+  const blocks = (content.content ?? []) as Node[];
+  // A logo above the heading is dropped and leaves an empty paragraph.
+  const start = blocks.findIndex((block) => block.type !== "paragraph" || textOf(block).trim());
+  const [first, ...rest] = blocks.slice(Math.max(start, 0));
   const isTitle = first?.type === "heading" && first.attrs?.level === 1;
   const text = isTitle ? textOf(first).replace(/\s+/g, " ").trim() : "";
   if (!text) return { title: null, content };
