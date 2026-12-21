@@ -106,8 +106,6 @@ Real-time co-editing, presence, real sign-in, comments, version history, images,
 
 ## What I'd do next
 
-TODO(me): confirm this list and its order.
-
 1. Detect conflicting saves with a version number, and warn instead of overwriting.
 2. Test the Prisma queries against a real Postgres database.
 3. Add a confirm step for people who can't hold to delete.
