@@ -37,3 +37,18 @@ Deferred: hold-to-delete has no alternative for voice control, which can only cl
 Rejected:
 - Focus ring on the document title: the caret already shows focus, as in the document body.
 - Press animation on full-width rows and text links: `UI.md` asks for it on buttons, and scaling a whole row looks like a layout shift.
+
+## 2026-12-21 — Phase 3 sharing (569067f..c1210d3)
+Verdict: SHIP WITH FIXES. No access-control holes found.
+
+Fixed (failing test first where the bug was in logic):
+- Must: a failed share or removal was silent once the dialog was closed, so an owner could think access was removed when it wasn't. It is now a toast.
+- Should: someone who lost access while typing got endless "Try again" and couldn't open other documents. The editor now goes read-only and says why, without retrying.
+- Should: overlapping changes for one person could end up showing the wrong list.
+- Should: double-clicking Remove sent two requests.
+- Should: row animations used the library's default easing instead of ours, here and on the dashboard.
+- Nits: focus after using the Share button, suggestions matching the middle of a word, late errors landing on new text, Enter on an empty field, reopening suggestions with the arrow key, a text selection closing the dialog, and the test fake treating an unknown user differently from the database.
+
+Deferred: the "Shared with N" count is a database query, so unit tests only cover what the service does with it. It is checked in the browser on the live site instead.
+
+Rejected: none.
