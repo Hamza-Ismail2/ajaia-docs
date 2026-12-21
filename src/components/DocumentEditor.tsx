@@ -15,6 +15,7 @@ import { useRename } from "@/lib/useRename";
 import type { DocContent } from "@/lib/validation";
 import type { DocumentView } from "@/server/documents";
 import type { SessionUser } from "@/server/session";
+import { CopyLinkButton } from "./CopyLinkButton";
 import { DocumentTitle, type DocumentTitleHandle } from "./DocumentTitle";
 import { EditorTopBar } from "./EditorTopBar";
 import { SavePill } from "./SavePill";
@@ -22,6 +23,7 @@ import { ShareDialog } from "./ShareDialog";
 import { Toolbar } from "./Toolbar";
 import { HoldToDelete } from "./ui/HoldToDelete";
 import { Menu } from "./ui/Menu";
+import { WordCount } from "./WordCount";
 
 const extensions = [
   ...editorExtensions,
@@ -145,6 +147,7 @@ export function DocumentEditor({
           mustSignIn={mustSignIn}
           onRetry={() => void autosaver.flush()}
         />
+        <CopyLinkButton />
         {doc.shares && (
           <ShareDialog
             documentId={doc.id}
@@ -209,6 +212,7 @@ export function DocumentEditor({
         )}
         <EditorContent editor={editor} className="mt-6" />
       </main>
+      <WordCount editor={editor} />
     </>
   );
 }

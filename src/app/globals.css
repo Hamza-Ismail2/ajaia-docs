@@ -184,6 +184,33 @@
     opacity 160ms var(--ease-out) 120ms;
 }
 
+/* A document made since the list was last shown. */
+.document-row[data-new="true"] {
+  animation: highlight 1s ease;
+}
+@keyframes highlight {
+  from {
+    background: var(--accent-soft);
+  }
+}
+
+/* Copy link: the icons share one cell and cross-fade. */
+.copy-link > svg {
+  grid-area: 1 / 1;
+  transition:
+    opacity 150ms var(--ease-out),
+    scale 150ms var(--ease-out);
+}
+.copy-link[data-copied="false"] > :last-child,
+.copy-link[data-copied="true"] > :first-child {
+  opacity: 0;
+  scale: 0.9;
+}
+
+dialog.palette::backdrop {
+  background: rgb(0 0 0 / 0.2);
+}
+
 /* Import toast: real progress, then a moving bar while converting. */
 .import-bar {
   transform-origin: left;
@@ -272,6 +299,9 @@ dialog.app-dialog[open]::backdrop {
   .save-line[data-state] {
     transform: none;
     transition: opacity 160ms;
+  }
+  .copy-link > svg {
+    scale: none !important;
   }
   .import-bar[data-converting="true"] {
     width: 100%;

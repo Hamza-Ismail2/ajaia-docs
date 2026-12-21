@@ -13,10 +13,13 @@ let lastHiddenAt = 0;
 export function Tooltip({
   label,
   shortcut,
+  isPinned = false,
   children,
 }: {
   label: ReactNode;
   shortcut?: string;
+  /** Shows it regardless of the pointer. */
+  isPinned?: boolean;
   children: ReactNode;
 }) {
   const [state, setState] = useState<"hidden" | "delayed" | "instant">("hidden");
@@ -46,10 +49,10 @@ export function Tooltip({
       onKeyDown={(event) => event.key === "Escape" && hide()}
     >
       {children}
-      {state !== "hidden" && (
+      {(isPinned || state !== "hidden") && (
         <span
           aria-hidden
-          data-tooltip={state}
+          data-tooltip={isPinned ? "instant" : state}
           className={`pointer-events-none absolute top-full left-1/2 z-50 mt-2 flex -translate-x-1/2 items-center gap-2 rounded-md bg-ink px-2 py-1 text-meta whitespace-nowrap text-white ${
             state === "delayed" ? "animate-[fade-in_120ms_var(--ease-out)]" : ""
           }`}
