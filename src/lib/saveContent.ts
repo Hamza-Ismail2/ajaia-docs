@@ -32,7 +32,16 @@ export function saveOnUnload(id: string, content: DocContent): boolean {
  * older text. Repeating that save first guarantees we load the newest version.
  * Old entries are ignored so they can't overwrite later work.
  */
-export async function finishUnloadSave(id: string): Promise<void> {
+export function finishUnloadSave(id: string): Promise<void> {
+  // Shared, because React runs effects twice in development.
+  const running = finishing.get(id) ?? repeatUnloadSave(id);
+  finishing.set(id, running);
+  return running.finally(() => finishing.delete(id));
+}
+
+const finishing = new Map<string, Promise<void>>();
+
+async function repeatUnloadSave(id: string): Promise<void> {
   try {
     const stored = sessionStorage.getItem(handoffKey(id));
     if (!stored) return;

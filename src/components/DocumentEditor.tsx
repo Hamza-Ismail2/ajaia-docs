@@ -33,22 +33,21 @@ export function DocumentEditor({ doc }: { doc: DocumentView }) {
     onUpdate: ({ editor }) => autosaver.change(editor.getJSON() as DocContent),
   });
 
-  // Unmounting covers route changes: the cleanup flushes the pending save.
-  useEffect(() => registerSource(autosaver), [autosaver]);
-
-  useEffect(() => {
-    const onBeforeUnload = (event: BeforeUnloadEvent) => {
-      const unsaved = autosaver.unsaved();
-      if (!unsaved) return;
-      if (autosaver.hasFailed() || !saveOnUnload(doc.id, unsaved.value)) {
-        // Can't finish in the background, so save now and ask the user to wait.
-        event.preventDefault();
-        void autosaver.flush();
-      }
-    };
-    window.addEventListener("beforeunload", onBeforeUnload);
-    return () => window.removeEventListener("beforeunload", onBeforeUnload);
-  }, [autosaver, doc.id]);
+  // The cleanup covers route changes: it flushes the pending save.
+  useEffect(
+    () =>
+      registerSource({
+        flush: autosaver.flush,
+        hasFailed: autosaver.hasFailed,
+        discard: autosaver.discard,
+        handOff: () => {
+          const unsaved = autosaver.unsaved();
+          if (!unsaved) return true;
+          return autosaver.canHandOff() && saveOnUnload(doc.id, unsaved.value);
+        },
+      }),
+    [autosaver, doc.id],
+  );
 
   return (
     <main className="mx-auto w-full max-w-[800px] px-4 py-6">

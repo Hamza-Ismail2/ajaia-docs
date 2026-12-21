@@ -4,10 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { api } from "@/lib/api";
-import { flushPendingSaves, hasFailedSave } from "@/lib/pendingSaves";
-
-const confirmLosingChanges = () =>
-  window.confirm("Your latest changes couldn't be saved. Leave anyway?");
+import { discardFailedSaves, flushPendingSaves } from "@/lib/pendingSaves";
 
 export function Header({ userName }: { userName: string }) {
   const router = useRouter();
@@ -18,7 +15,12 @@ export function Header({ userName }: { userName: string }) {
     startTransition(async () => {
       setError(null);
       // Save first: once the session ends, the save would be refused.
-      if (!(await flushPendingSaves()) && !confirmLosingChanges()) return;
+      if (!(await flushPendingSaves())) {
+        const question =
+          "Your latest changes couldn't be saved. Switch user and lose them?";
+        if (!window.confirm(question)) return;
+        discardFailedSaves();
+      }
       try {
         await api("/api/session", { method: "DELETE" });
         router.push("/");
@@ -32,9 +34,6 @@ export function Header({ userName }: { userName: string }) {
     <header className="flex items-center justify-between border-b border-gray-200 bg-white px-6 py-3">
       <Link
         href="/"
-        onNavigate={(event) => {
-          if (hasFailedSave() && !confirmLosingChanges()) event.preventDefault();
-        }}
         className="font-semibold hover:text-blue-700"
       >
         Ajaia Docs

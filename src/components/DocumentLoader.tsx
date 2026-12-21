@@ -20,7 +20,12 @@ export function DocumentLoader({ id }: { id: string }) {
   useEffect(() => {
     let isCurrent = true;
     flushPendingSaves()
-      .then(() => finishUnloadSave(id))
+      .then((succeeded) => {
+        if (!succeeded) {
+          throw new Error("Your latest changes haven't been saved yet.");
+        }
+        return finishUnloadSave(id);
+      })
       .then(() => api<DocumentView>(`/api/documents/${id}`))
       .then(
         (loaded) => isCurrent && setDoc(loaded),
