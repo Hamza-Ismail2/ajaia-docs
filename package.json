@@ -14,10 +14,13 @@
   "dependencies": {
     "@prisma/client": "^6.19.3",
     "@tiptap/extensions": "^3.35.3",
+    "@tiptap/html": "^3.35.3",
     "@tiptap/pm": "^3.35.3",
     "@tiptap/react": "^3.35.3",
     "@tiptap/starter-kit": "^3.35.3",
+    "happy-dom": "^20.14.6",
     "lucide-react": "^1.94.0",
+    "marked": "^18.4.2",
     "motion": "^15.0.3",
     "next": "16.5.3",
     "nextjs-toploader": "^3.9.17",
