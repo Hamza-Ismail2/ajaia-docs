@@ -43,6 +43,7 @@ create → edit with rich text → autosave → reopen → share with another us
 7. **No new dependencies** beyond the list in §5 without asking.
 8. **If something takes more than ~10 minutes longer than planned, stop and tell me** with options (simplify, cut, or continue). Don't silently push through.
 9. **Verify library APIs against installed versions** (check `node_modules` / package docs) instead of relying on memory, especially TipTap and Prisma, whose APIs changed across major versions.
+10. **Use subagents for parallel, independent work**, following the "Subagents" section of `CLAUDE.md` and the plan in §6a. You orchestrate and implement; `test-writer` writes red tests, `lib-checker` verifies APIs, `reviewer` reviews, `docs-writer` drafts docs. One writer per file, subagents never commit, and you verify their output before it lands.
 
 ---
 
@@ -218,6 +219,24 @@ Fix review leftovers (each bug: failing test first, then fix), empty/loading/err
 **Phase 7: Docs (→ 16:30)** — see §7.
 
 If behind schedule, cut in this order: stretch → polish → delete-document → share removal. Never cut tests, TDD order, deploy, access checks, or docs.
+
+---
+
+## 6a. Subagent plan (same timeline, more parallelism)
+
+Launch the parallel agents in a single message. Each gets an explicit list of files it owns.
+
+| Phase | In parallel | Then (main agent) |
+|---|---|---|
+| 0 Foundation | `lib-checker`: Prisma 6 + Neon pooled/direct setup, Vitest config for Next.js · `lib-checker`: TipTap installed version (StarterKit contents, underline, `@tiptap/html` server usage) | Scaffold, schema, seed, session, deploy |
+| 1 Core rules | `test-writer` ×3: `access.test.ts` · `validation.test.ts` · `http.test.ts` (each owns its own file) | Write `memoryRepo` fake + `DocumentRepo` interface first (test-writers import it), verify red, commit `(red)`, implement, commit green |
+| 2 Documents + editor | `test-writer`: `documents.test.ts` · `lib-checker`: TipTap React editor + toolbar active-state APIs | Implement services → green; meanwhile build dashboard/editor UI (separate files) |
+| 3 Sharing | `test-writer`: `sharing.test.ts` | Build share dialog UI while tests are written; then implement services → green |
+| 4 Import | `test-writer`: `import.test.ts` · `lib-checker`: `marked` + `generateJSON` on the server | Upload UI, then implement → green |
+| 5 Hardening | `reviewer` (final, whole range) | Fix findings, each with a failing test first |
+| 7 Docs | `docs-writer` · `reviewer` (docs accuracy pass once the draft exists) | Edit, commit |
+
+The `reviewer` runs at each `/review` as before. In Phase 1, the main agent writes the `DocumentRepo` interface and the fake *before* launching test-writers, so parallel tests share one contract.
 
 ---
 
