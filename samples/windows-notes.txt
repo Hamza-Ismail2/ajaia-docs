@@ -1,0 +1,6 @@
+Windows notes
+
+This file uses Windows line endings.
+This line belongs to the same paragraph.
+
+This is a new paragraph.

@@ -1,0 +1,3 @@
+
+# Keep Windows line endings in this sample; it tests them.
+samples/windows-notes.txt -text

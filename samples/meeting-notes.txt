@@ -1,0 +1,7 @@
+Meeting notes
+
+Attendees:
+Alice
+Bob
+
+Decisions are written as plain text, so <b>tags</b> and # symbols stay as they are.
