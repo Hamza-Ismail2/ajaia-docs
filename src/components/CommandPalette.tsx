@@ -8,6 +8,7 @@ import { flushSync } from "react-dom";
 import { api } from "@/lib/api";
 import { runCommand, useCommand } from "@/lib/commands";
 import { useNewDocument } from "@/lib/newDocument";
+import { nextSelection, startingSelection } from "@/lib/paletteSelection";
 import type { DocumentSummary } from "@/server/repo";
 import type { SessionUser } from "@/server/session";
 import { useImport } from "./ImportButton";
@@ -19,8 +20,8 @@ const RECENT_COUNT = 5;
 // Kept between pages, so the palette opens with content instead of empty.
 let known: { userId: string; documents: DocumentSummary[] } | null = null;
 
-const byNewest = (a: DocumentSummary, b: DocumentSummary) =>
-  +new Date(b.updatedAt) - +new Date(a.updatedAt);
+const newestFirst = (documents: DocumentSummary[]) =>
+  [...documents].sort((a, b) => +new Date(b.updatedAt) - +new Date(a.updatedAt));
 
 /** Ids aren't words, so only the visible text is searched. */
 const filter = (_id: string, search: string, keywords: string[] = []) =>
@@ -48,19 +49,29 @@ export function CommandPalette({
   const field = useRef<HTMLInputElement>(null);
   const [isOpen, setIsOpen] = useState(false);
   const [query, setQuery] = useState("");
+  const [selected, setSelected] = useState("");
+  /** Whether the user picked an item with the arrow keys or the pointer. */
+  const hasMoved = useRef(false);
   const [loaded, setLoaded] = useState<DocumentSummary[] | null>(null);
   const [hasFailed, setHasFailed] = useState(false);
   const { create } = useNewDocument();
   const { choose, input } = useImport();
 
-  const load = async () => {
+  const load = async (hadDocuments: boolean) => {
     setHasFailed(false);
     try {
       const { owned, shared } = await api<Record<"owned" | "shared", DocumentSummary[]>>(
         "/api/documents",
       );
-      known = { userId: user.id, documents: [...owned, ...shared] };
-      setLoaded(known.documents);
+      const documents = newestFirst([...owned, ...shared]);
+      known = { userId: user.id, documents };
+      setLoaded(documents);
+      if (!hasMoved.current && documents.length > 0) {
+        const typed = field.current?.value.trim();
+        // Empty lets the list select the best match among the new items.
+        if (!typed) setSelected(startingSelection(documents));
+        else if (!hadDocuments) setSelected("");
+      }
     } catch {
       setHasFailed(true);
     }
@@ -68,15 +79,19 @@ export function CommandPalette({
 
   const open = () => {
     if (document.querySelector("dialog[open]")) return;
+    const ready = documents ?? (known?.userId === user.id ? known.documents : null);
+    const recent = ready && newestFirst(ready);
+    hasMoved.current = false;
     // Rendered before the dialog opens, so the first keys typed aren't lost.
     flushSync(() => {
       setQuery("");
-      setLoaded(documents ?? (known?.userId === user.id ? known.documents : null));
+      setLoaded(recent);
+      setSelected(startingSelection(recent));
       setIsOpen(true);
     });
     dialog.current?.showModal();
     field.current?.focus();
-    void load();
+    void load(!!recent?.length);
   };
   useCommand("palette", open);
 
@@ -127,8 +142,14 @@ export function CommandPalette({
     action();
   };
 
-  const sorted = [...(loaded ?? [])].sort(byNewest);
-  const listed = query.trim() ? sorted : sorted.slice(0, RECENT_COUNT);
+  const search = (next: string) => {
+    hasMoved.current = false;
+    setQuery(next);
+    if (!next.trim()) setSelected(startingSelection(loaded));
+  };
+
+  const isSearching = query.trim() !== "";
+  const listed = (loaded ?? []).slice(0, isSearching ? undefined : RECENT_COUNT);
 
   return (
     <>
@@ -143,22 +164,46 @@ export function CommandPalette({
         className="palette mx-auto mt-[16vh] w-[560px] max-w-[calc(100vw-32px)] overflow-hidden rounded-lg bg-bg p-0 text-ink shadow-pop"
       >
         {isOpen && (
-          <Command label="Search and actions" filter={filter} loop vimBindings={false}>
+          <Command
+            label="Search and actions"
+            filter={filter}
+            loop
+            vimBindings={false}
+            value={selected}
+            onValueChange={(id) =>
+              setSelected(
+                nextSelection(id, { hasMoved: hasMoved.current, query, documents: loaded }),
+              )
+            }
+            onKeyDown={(event) => {
+              if (["ArrowDown", "ArrowUp", "Home", "End"].includes(event.key)) {
+                hasMoved.current = true;
+              }
+            }}
+            onPointerMoveCapture={() => {
+              hasMoved.current = true;
+            }}
+          >
             <Command.Input
               ref={field}
               value={query}
-              onValueChange={setQuery}
+              onValueChange={search}
               placeholder="Search documents or run a command"
               className="h-12 w-full border-b border-line bg-bg px-4 text-[15px] outline-none placeholder:text-muted"
             />
-            <Command.List className="max-h-[min(360px,50vh)] scroll-py-1 overflow-y-auto overscroll-contain p-1 [&_[cmdk-group-heading]]:px-3 [&_[cmdk-group-heading]]:pt-2 [&_[cmdk-group-heading]]:pb-1 [&_[cmdk-group-heading]]:text-meta [&_[cmdk-group-heading]]:text-muted">
+            {/* The key puts recent documents back on top once a search is cleared:
+                cmdk reorders the items itself and doesn't undo it. */}
+            <Command.List
+              key={isSearching ? "results" : "recent"}
+              className="max-h-[min(360px,50vh)] scroll-py-1 overflow-y-auto overscroll-contain p-1 [&_[cmdk-group-heading]]:px-3 [&_[cmdk-group-heading]]:pt-2 [&_[cmdk-group-heading]]:pb-1 [&_[cmdk-group-heading]]:text-meta [&_[cmdk-group-heading]]:text-muted"
+            >
               {(loaded || !hasFailed) && (
                 <Command.Empty className="px-3 py-6 text-center text-muted">
                   {loaded ? `Nothing matches “${query.trim()}”.` : "Loading documents…"}
                 </Command.Empty>
               )}
               {listed.length > 0 && (
-                <Command.Group heading={query.trim() ? "Documents" : "Recent documents"}>
+                <Command.Group heading={isSearching ? "Documents" : "Recent documents"}>
                   {listed.map((doc) => (
                     <Item
                       key={doc.id}
