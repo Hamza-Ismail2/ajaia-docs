@@ -1,14 +1,17 @@
 export type AccessDoc = { ownerId: string; shares: { userId: string }[] };
 
-/* eslint-disable @typescript-eslint/no-unused-vars -- stubs for the red step */
-export function canView(userId: string, doc: AccessDoc): boolean {
-  throw new Error("not implemented");
-}
-
-export function canEdit(userId: string, doc: AccessDoc): boolean {
-  throw new Error("not implemented");
-}
-
+/** Rename, share, unshare, delete. */
 export function canManage(userId: string, doc: AccessDoc): boolean {
-  throw new Error("not implemented");
+  return doc.ownerId === userId;
+}
+
+export function canView(userId: string, doc: AccessDoc): boolean {
+  return (
+    canManage(userId, doc) || doc.shares.some((share) => share.userId === userId)
+  );
+}
+
+/** Anyone who can view can edit content: there is no read-only sharing. */
+export function canEdit(userId: string, doc: AccessDoc): boolean {
+  return canView(userId, doc);
 }
