@@ -16,7 +16,9 @@ import { Avatar } from "./ui/Avatar";
 import { HoldToDelete } from "./ui/HoldToDelete";
 import { Menu, MenuItem } from "./ui/Menu";
 
-type Props = { documents: DocumentSummary[]; isShared?: boolean; now: number };
+/** The share count is only known to the owner. */
+type Item = DocumentSummary & { shareCount?: number };
+type Props = { documents: Item[]; isShared?: boolean; now: number };
 
 export function DocumentList({ documents, isShared = false, now }: Props) {
   const router = useRouter();
@@ -78,7 +80,7 @@ function Row({
   now,
   onDelete,
 }: {
-  doc: DocumentSummary;
+  doc: Item;
   isShared: boolean;
   now: number;
   onDelete: (title: string) => void;
@@ -142,6 +144,12 @@ function Row({
           <>
             <Avatar name={doc.owner.name} size={20} />
             <span>Shared by {doc.owner.name}</span>
+            <span aria-hidden>·</span>
+          </>
+        )}
+        {!!doc.shareCount && (
+          <>
+            <span>Shared with {doc.shareCount}</span>
             <span aria-hidden>·</span>
           </>
         )}

@@ -27,7 +27,7 @@ export function Dialog({
       aria-label={title}
       onClose={onClose}
       onClick={(event) => event.target === dialog.current && onClose()}
-      className="app-dialog m-auto w-[440px] max-w-[calc(100vw-32px)] rounded-lg bg-bg p-0 text-ink shadow-pop"
+      className="app-dialog m-auto w-[440px] max-w-[calc(100vw-32px)] overflow-visible rounded-lg bg-bg p-0 text-ink shadow-pop"
     >
       <div className="p-5">
         <h2 className="text-base font-semibold tracking-[-0.01em]">{title}</h2>

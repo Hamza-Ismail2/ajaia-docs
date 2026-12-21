@@ -18,9 +18,12 @@ import { Button } from "./ui/Button";
 export function DocumentLoader({
   id,
   user,
+  people,
 }: {
   id: string;
   user: SessionUser;
+  /** Who the owner can share with. */
+  people: SessionUser[];
 }) {
   const [doc, setDoc] = useState<DocumentView | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -45,7 +48,7 @@ export function DocumentLoader({
     };
   }, [id, attempt]);
 
-  if (doc) return <DocumentEditor doc={doc} user={user} />;
+  if (doc) return <DocumentEditor doc={doc} user={user} people={people} />;
 
   return (
     <>

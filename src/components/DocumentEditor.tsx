@@ -18,6 +18,7 @@ import type { SessionUser } from "@/server/session";
 import { DocumentTitle, type DocumentTitleHandle } from "./DocumentTitle";
 import { EditorTopBar } from "./EditorTopBar";
 import { SavePill } from "./SavePill";
+import { ShareDialog } from "./ShareDialog";
 import { Toolbar } from "./Toolbar";
 import { HoldToDelete } from "./ui/HoldToDelete";
 import { Menu } from "./ui/Menu";
@@ -33,9 +34,11 @@ const editorProps = {
 export function DocumentEditor({
   doc,
   user,
+  people,
 }: {
   doc: DocumentView;
   user: SessionUser;
+  people: SessionUser[];
 }) {
   const router = useRouter();
   const { title, rename } = useRename(doc.id, doc.title);
@@ -114,6 +117,14 @@ export function DocumentEditor({
     <>
       <EditorTopBar title={title} user={user}>
         <SavePill status={status} onRetry={() => void autosaver.flush()} />
+        {doc.shares && (
+          <ShareDialog
+            documentId={doc.id}
+            owner={user}
+            people={people}
+            initialShares={doc.shares}
+          />
+        )}
         {doc.isOwner && (
           <Menu
             label="Document actions"
