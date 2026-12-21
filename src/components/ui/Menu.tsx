@@ -27,12 +27,12 @@ const popover = {
   closed: (isInstant: boolean) => ({
     opacity: 0,
     scale: 0.96,
-    transition: { duration: isInstant ? 0 : 0.12 },
+    transition: { duration: isInstant ? 0 : 0.12, inherit: true },
   }),
   open: (isInstant: boolean) => ({
     opacity: 1,
     scale: 1,
-    transition: { duration: isInstant ? 0 : 0.18 },
+    transition: { duration: isInstant ? 0 : 0.18, inherit: true },
   }),
 };
 

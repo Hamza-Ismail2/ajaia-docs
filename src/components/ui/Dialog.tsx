@@ -15,6 +15,8 @@ export function Dialog({
   children: ReactNode;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
+  // Selecting text can end outside the dialog; that shouldn't close it.
+  const startedOutside = useRef(false);
 
   useEffect(() => {
     if (isOpen) dialog.current?.showModal();
@@ -26,7 +28,12 @@ export function Dialog({
       ref={dialog}
       aria-label={title}
       onClose={onClose}
-      onClick={(event) => event.target === dialog.current && onClose()}
+      onPointerDown={(event) => {
+        startedOutside.current = event.target === dialog.current;
+      }}
+      onClick={(event) => {
+        if (startedOutside.current && event.target === dialog.current) onClose();
+      }}
       className="app-dialog m-auto w-[440px] max-w-[calc(100vw-32px)] overflow-visible rounded-lg bg-bg p-0 text-ink shadow-pop"
     >
       <div className="p-5">

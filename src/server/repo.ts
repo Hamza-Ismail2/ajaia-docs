@@ -40,7 +40,7 @@ export interface DocumentRepo {
   findUserByEmail(email: string): Promise<SessionUser | null>;
   /**
    * Does nothing if the user already has access. Returns false if the document
-   * no longer exists.
+   * or the user no longer exists.
    */
   addShare(documentId: string, userId: string): Promise<boolean>;
   /** Does nothing if the user has no access. */

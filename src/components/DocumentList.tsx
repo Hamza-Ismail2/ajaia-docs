@@ -46,7 +46,7 @@ export function DocumentList({ documents, isShared = false, now }: Props) {
             <motion.li
               key={doc.id}
               exit={{ height: 0, opacity: 0, overflow: "hidden" }}
-              transition={{ duration: 0.2 }}
+              transition={{ duration: 0.2, inherit: true }}
               className="border-b border-line"
             >
               <Row

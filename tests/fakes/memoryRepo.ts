@@ -66,9 +66,8 @@ export function createMemoryRepo(users: SessionUser[]): DocumentRepo {
       return users.find((user) => user.email === email) ?? null;
     },
     async addShare(documentId, userId) {
-      getUser(userId);
       const row = rows.get(documentId);
-      if (!row) return false;
+      if (!row || !users.some((user) => user.id === userId)) return false;
       if (!row.sharedWith.includes(userId)) row.sharedWith.push(userId);
       return true;
     },

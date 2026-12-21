@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useId, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { toast } from "sonner";
 import { api } from "@/lib/api";
+import { createShareList } from "@/lib/shareList";
 import type { SessionUser } from "@/server/session";
 import type { Share } from "@/server/sharing";
 import { Avatar } from "./ui/Avatar";
@@ -19,13 +20,28 @@ type Props = {
   initialShares: Share[];
 };
 
-const byId = (userId: string) => (share: Share) => share.userId === userId;
+/** Matches the start of any part of the name, or of the email. */
+const matches = (person: SessionUser, query: string) =>
+  [person.email, person.name, ...person.name.split(" ")].some((text) =>
+    text.toLowerCase().startsWith(query),
+  );
 
 /** The owner's Share button and the dialog it opens. */
 export function ShareDialog({ documentId, owner, people, initialShares }: Props) {
   const router = useRouter();
+  const path = `/api/documents/${documentId}/shares`;
   const [isOpen, setIsOpen] = useState(false);
   const [shares, setShares] = useState(initialShares);
+  const [shareList] = useState(() =>
+    createShareList({
+      initial: initialShares,
+      onChange: setShares,
+      save: (person, hasAccess) =>
+        hasAccess
+          ? api(path, { method: "POST", body: { email: person.email } })
+          : api(`${path}/${person.userId}`, { method: "DELETE" }),
+    }),
+  );
   const [query, setQuery] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [isChecking, setIsChecking] = useState(false);
@@ -34,15 +50,14 @@ export function ShareDialog({ documentId, owner, people, initialShares }: Props)
   const input = useRef<HTMLInputElement>(null);
   const errorId = useId();
   const listId = useId();
-  // Requests go out in order, so adding and removing someone can't cross over.
-  const queue = useRef<Promise<unknown>>(Promise.resolve());
+  /** What is in the field now, for answers that arrive later. */
+  const latestQuery = useRef("");
 
-  const send = <T,>(path: string, options: Parameters<typeof api>[1]) => {
-    const result = queue.current.then(() =>
-      api<T>(`/api/documents/${documentId}/shares${path}`, options),
-    );
-    queue.current = result.catch(() => {});
-    return result;
+  const changeQuery = (value: string) => {
+    latestQuery.current = value;
+    setQuery(value);
+    setError(null);
+    setActiveIndex(0);
   };
 
   const email = query.trim().toLowerCase();
@@ -50,39 +65,43 @@ export function ShareDialog({ documentId, owner, people, initialShares }: Props)
     ? people.filter(
         (person) =>
           person.id !== owner.id &&
-          !shares.some(byId(person.id)) &&
-          (person.name.toLowerCase().includes(email) ||
-            person.email.includes(email)),
+          !shares.some((share) => share.userId === person.id) &&
+          matches(person, email),
       )
     : [];
   const isShowingList = isListOpen && suggestions.length > 0;
 
-  const finish = (share: Share) => {
-    toast(`Shared with ${share.name}`);
+  /**
+   * Shows the change at once. A failure is a toast, not a message in the
+   * dialog, because the dialog may be closed by then.
+   */
+  const change = async (person: Share, hasAccess: boolean) => {
+    changeQuery("");
+    setIsListOpen(false);
+    input.current?.focus();
+    const failure = await shareList.change(person, hasAccess);
+    if (failure === undefined) return;
+    if (failure) {
+      toast.error(
+        hasAccess
+          ? `Couldn't share with ${person.name}. ${failure.message}`
+          : `${person.name} still has access. ${failure.message}`,
+      );
+      return;
+    }
+    toast(hasAccess ? `Shared with ${person.name}` : `Removed ${person.name}'s access`);
     // Drops cached pages, so the dashboard shows the new count.
     router.refresh();
   };
 
-  /** Someone we already know: show them at once, roll back if it fails. */
-  const shareWith = async (person: SessionUser) => {
-    const share = { userId: person.id, name: person.name, email: person.email };
-    setQuery("");
-    setError(null);
+  const shareWith = ({ id, name, email }: SessionUser) =>
+    change({ userId: id, name, email }, true);
+
+  /** Shares with whatever was typed. */
+  const submit = async () => {
+    if (!email || isChecking) return;
     setIsListOpen(false);
     input.current?.focus();
-    setShares((current) => [...current, share]);
-    try {
-      await send("", { method: "POST", body: { email: person.email } });
-      finish(share);
-    } catch (cause) {
-      setShares((current) => current.filter((other) => other.userId !== person.id));
-      setError(`Couldn't share with ${person.name}. ${(cause as Error).message}`);
-    }
-  };
-
-  /** Anything else that was typed: the server decides. */
-  const shareWithEmail = async () => {
-    setIsListOpen(false);
     const existing = shares.find((share) => share.email === email);
     if (existing) {
       setError(`${existing.name} already has access.`);
@@ -91,38 +110,18 @@ export function ShareDialog({ documentId, owner, people, initialShares }: Props)
     const known = people.find((person) => person.email === email);
     if (known && known.id !== owner.id) return shareWith(known);
 
+    // Nobody we know: the server decides.
     setIsChecking(true);
     try {
-      const share = await send<Share>("", { method: "POST", body: { email } });
-      setShares((current) =>
-        current.some(byId(share.userId)) ? current : [...current, share],
-      );
-      setQuery("");
-      setError(null);
-      finish(share);
-    } catch (cause) {
-      setError((cause as Error).message);
-    } finally {
-      setIsChecking(false);
-    }
-  };
-
-  const remove = async (share: Share) => {
-    const index = shares.findIndex(byId(share.userId));
-    setError(null);
-    input.current?.focus();
-    setShares((current) => current.filter((other) => other.userId !== share.userId));
-    try {
-      await send(`/${share.userId}`, { method: "DELETE" });
-      toast(`Removed ${share.name}'s access`);
+      const share = await api<Share>(path, { method: "POST", body: { email } });
+      shareList.confirm(share);
+      if (latestQuery.current === query) changeQuery("");
+      toast(`Shared with ${share.name}`);
       router.refresh();
     } catch (cause) {
-      setShares((current) =>
-        current.some(byId(share.userId))
-          ? current
-          : current.toSpliced(index, 0, share),
-      );
-      setError(`Couldn't remove ${share.name}. ${(cause as Error).message}`);
+      if (latestQuery.current === query) setError((cause as Error).message);
+    } finally {
+      setIsChecking(false);
     }
   };
 
@@ -130,11 +129,13 @@ export function ShareDialog({ documentId, owner, people, initialShares }: Props)
     if (event.nativeEvent.isComposing) return;
     if (event.key === "Enter") {
       event.preventDefault();
-      if (isChecking) return;
       if (isShowingList) void shareWith(suggestions[activeIndex]);
-      else void shareWithEmail();
+      else void submit();
     }
-    if (!isShowingList) return;
+    if (!isShowingList) {
+      if (event.key === "ArrowDown") setIsListOpen(true);
+      return;
+    }
     if (event.key === "Escape") {
       event.preventDefault(); // Closes the suggestions, not the dialog.
       setIsListOpen(false);
@@ -156,8 +157,7 @@ export function ShareDialog({ documentId, owner, people, initialShares }: Props)
         isOpen={isOpen}
         onClose={() => {
           setIsOpen(false);
-          setQuery("");
-          setError(null);
+          changeQuery("");
         }}
       >
         <div className="relative mt-4 flex gap-2">
@@ -179,9 +179,7 @@ export function ShareDialog({ documentId, owner, people, initialShares }: Props)
             placeholder="Email address"
             value={query}
             onChange={(event) => {
-              setQuery(event.target.value);
-              setError(null);
-              setActiveIndex(0);
+              changeQuery(event.target.value);
               setIsListOpen(true);
             }}
             onKeyDown={onKeyDown}
@@ -190,7 +188,7 @@ export function ShareDialog({ documentId, owner, people, initialShares }: Props)
           />
           <Button
             disabled={isChecking || !email}
-            onClick={() => void shareWithEmail()}
+            onClick={() => void submit()}
             className="w-20"
           >
             {isChecking ? "Sharing…" : "Share"}
@@ -237,15 +235,16 @@ export function ShareDialog({ documentId, owner, people, initialShares }: Props)
               <motion.li
                 key={share.userId}
                 initial={{ height: 0, opacity: 0 }}
-                animate={{ height: "auto", opacity: 1, transition: { duration: 0.2 } }}
-                exit={{ height: 0, opacity: 0, transition: { duration: 0.15 } }}
+                animate={{ height: "auto", opacity: 1 }}
+                exit={{ height: 0, opacity: 0, transition: { duration: 0.15, inherit: true } }}
+                transition={{ duration: 0.2, inherit: true }}
                 className="group overflow-hidden"
               >
                 <Person person={share}>
                   <button
                     type="button"
                     aria-label={`Remove ${share.name}`}
-                    onClick={() => void remove(share)}
+                    onClick={() => void change(share, false)}
                     className="mr-1 rounded-sm text-meta text-muted opacity-0 transition-opacity group-hover:opacity-100 hover:text-danger-text focus-visible:opacity-100 pointer-coarse:opacity-100"
                   >
                     Remove
