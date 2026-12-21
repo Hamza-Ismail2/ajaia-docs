@@ -91,4 +91,4 @@ Rules:
 
 ## Commands
 - `npm run dev` · `npm run typecheck` · `npm run lint` · `npm test`
-- `npx prisma migrate dev` · `npx prisma db seed`
+- `npx prisma migrate deploy` · `npx prisma db seed`
