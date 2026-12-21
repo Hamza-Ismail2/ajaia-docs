@@ -22,4 +22,6 @@ One line per entry is fine. Only log things that mattered.
 | 14:25 | Phase 2 | Engineer asked whether deleting shows a message | Kept: "Deleted <title>" was already there | No check covered it; now checked from the dashboard and the editor |
 | 14:33 | Phase 3 | `test-writer` wrote 42 sharing tests from the spec; 40 failed as expected | Kept, including cases it added (outsider entering their own email) | One failure exposed a leak in the agent's list code: shared users could see how many others had access |
 | 14:36 | Phase 3 | Agent used `emil-design-eng` for the share dialog | Rows open in 200ms and close in 150ms; the suggestion list has no animation; the dialog keeps its 240/160ms | Suggestions change with every keystroke, so motion there would feel slow |
+| 14:41 | Phase 3 | Phase 3 `reviewer` found that a failed access removal went unreported once the dialog was closed | Agent fixed it and four other findings; see `REVIEWS.md` | Failing tests first for the logic, browser checks with requests cut off for the rest |
+| 14:44 | Phase 3 | A browser tab crashed once during a local check run | Unexplained; moved on | Not reproducible: six repeats on the live site passed, and memory stayed flat in the same scenario |
 | | | | | |
