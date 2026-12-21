@@ -3,17 +3,18 @@
 import { EditorContent, useEditor, type JSONContent } from "@tiptap/react";
 import { Ellipsis } from "lucide-react";
 import { useRouter } from "nextjs-toploader/app";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { api } from "@/lib/api";
 import { createAutosaver, type SaveStatus } from "@/lib/autosave";
 import { editorExtensions } from "@/lib/editorExtensions";
 import { registerSource } from "@/lib/pendingSaves";
 import { saveContent, saveOnUnload } from "@/lib/saveContent";
+import { useRename } from "@/lib/useRename";
 import type { DocContent } from "@/lib/validation";
 import type { DocumentView } from "@/server/documents";
 import type { SessionUser } from "@/server/session";
-import { DocumentTitle } from "./DocumentTitle";
+import { DocumentTitle, type DocumentTitleHandle } from "./DocumentTitle";
 import { EditorTopBar } from "./EditorTopBar";
 import { SavePill } from "./SavePill";
 import { Toolbar } from "./Toolbar";
@@ -32,7 +33,9 @@ export function DocumentEditor({
   user: SessionUser;
 }) {
   const router = useRouter();
-  const [title, setTitle] = useState(doc.title);
+  const { title, rename } = useRename(doc.id, doc.title);
+  const titleRef = useRef<DocumentTitleHandle>(null);
+  const [isDeleting, setIsDeleting] = useState(false);
   const [status, setStatus] = useState<SaveStatus>({ kind: "saved" });
   const [autosaver] = useState(() =>
     createAutosaver<DocContent>({
@@ -71,7 +74,11 @@ export function DocumentEditor({
       if (event.key.toLowerCase() !== "s" || event.shiftKey || event.altKey) return;
       if (!event.metaKey && !event.ctrlKey) return;
       event.preventDefault();
-      if ((await autosaver.flush()) && !autosaver.unsaved()) {
+      const results = await Promise.all([
+        titleRef.current?.save() ?? true,
+        autosaver.flush(),
+      ]);
+      if (results.every(Boolean) && !autosaver.unsaved()) {
         setStatus({ kind: "saved" });
       }
     };
@@ -79,24 +86,10 @@ export function DocumentEditor({
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [autosaver]);
 
-  const rename = async (next: string) => {
-    setTitle(next);
-    try {
-      await api(`/api/documents/${doc.id}`, {
-        method: "PATCH",
-        body: { title: next },
-      });
-      // Drops cached pages, so going back doesn't show the old title.
-      router.refresh();
-      return true;
-    } catch (error) {
-      setTitle(title);
-      toast.error(`Couldn't rename. ${(error as Error).message}`);
-      return false;
-    }
-  };
-
   const remove = async () => {
+    // Text typed from here on could never be saved.
+    setIsDeleting(true);
+    editor?.setEditable(false, false);
     try {
       await api(`/api/documents/${doc.id}`, { method: "DELETE" });
       autosaver.discard();
@@ -104,6 +97,8 @@ export function DocumentEditor({
       router.push("/");
       router.refresh();
     } catch (error) {
+      setIsDeleting(false);
+      editor?.setEditable(true, false);
       toast.error(`Couldn't delete. ${(error as Error).message}`);
     }
   };
@@ -117,8 +112,9 @@ export function DocumentEditor({
         {doc.isOwner && (
           <Menu
             label="Document actions"
+            disabled={isDeleting}
             trigger={<Ellipsis size={16} strokeWidth={1.75} />}
-            triggerClassName="press inline-flex size-7 items-center justify-center rounded-md text-muted hover:bg-hover hover:text-ink aria-expanded:bg-hover"
+            triggerClassName="press inline-flex size-7 items-center justify-center rounded-md text-muted hover:bg-hover hover:text-ink disabled:opacity-40 aria-expanded:bg-hover"
           >
             {(close) => (
               <HoldToDelete
@@ -144,6 +140,7 @@ export function DocumentEditor({
       <main className="mx-auto w-full max-w-[728px] px-6 pt-12">
         {doc.isOwner ? (
           <DocumentTitle
+            ref={titleRef}
             id={doc.id}
             title={title}
             onRename={rename}

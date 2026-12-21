@@ -14,22 +14,29 @@ import { Menu, MenuItem } from "./ui/Menu";
 
 export function UserMenu({ user }: { user: SessionUser }) {
   const router = useRouter();
+  const [isSwitching, setIsSwitching] = useState(false);
   const [isConfirming, setIsConfirming] = useState(false);
 
   const signOut = async () => {
+    setIsSwitching(true);
     try {
       await api("/api/session", { method: "DELETE" });
+      // Only now: if signing out fails, unsaved text must still be tracked.
+      discardFailedSaves();
       router.push("/");
       router.refresh();
     } catch (error) {
+      setIsSwitching(false);
       toast.error(`Couldn't switch user. ${(error as Error).message}`);
     }
   };
 
   const switchUser = async () => {
+    setIsSwitching(true);
     // Save first: once the session ends, the save would be refused.
-    if (await flushPendingSaves()) await signOut();
-    else setIsConfirming(true);
+    if (await flushPendingSaves()) return signOut();
+    setIsSwitching(false);
+    setIsConfirming(true);
   };
 
   return (
@@ -37,7 +44,8 @@ export function UserMenu({ user }: { user: SessionUser }) {
       <Menu
         label={`Account: ${user.name}`}
         trigger={<Avatar name={user.name} />}
-        triggerClassName="press inline-flex rounded-full"
+        disabled={isSwitching}
+        triggerClassName="press inline-flex rounded-full disabled:opacity-50"
       >
         {(close) => (
           <>
@@ -73,7 +81,6 @@ export function UserMenu({ user }: { user: SessionUser }) {
             className="text-danger-text"
             onClick={() => {
               setIsConfirming(false);
-              discardFailedSaves();
               void signOut();
             }}
           >

@@ -4,9 +4,10 @@ import { Ellipsis, Pencil } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { api } from "@/lib/api";
+import { useRename } from "@/lib/useRename";
 import { MAX_TITLE_LENGTH } from "@/lib/validation";
 import type { DocumentSummary } from "@/server/repo";
 import { NewDocumentButton } from "./NewDocumentButton";
@@ -21,7 +22,6 @@ export function DocumentList({ documents, isShared = false, now }: Props) {
   const router = useRouter();
   // Shown before the server confirms, and rolled back if it refuses.
   const [removed, setRemoved] = useState<ReadonlySet<string>>(new Set());
-  const [renamed, setRenamed] = useState<Record<string, string>>({});
   const visible = documents.filter((doc) => !removed.has(doc.id));
 
   const remove = async (id: string, title: string) => {
@@ -36,41 +36,25 @@ export function DocumentList({ documents, isShared = false, now }: Props) {
     }
   };
 
-  const rename = async (id: string, from: string, to: string) => {
-    setRenamed((titles) => ({ ...titles, [id]: to }));
-    try {
-      await api(`/api/documents/${id}`, { method: "PATCH", body: { title: to } });
-      router.refresh();
-    } catch (error) {
-      setRenamed((titles) => ({ ...titles, [id]: from }));
-      toast.error(`Couldn't rename ${from}. ${(error as Error).message}`);
-    }
-  };
-
   return (
     <>
       <ul className="border-t border-line">
         <AnimatePresence initial={false}>
-          {visible.map((doc) => {
-            const title = renamed[doc.id] ?? doc.title;
-            return (
-              <motion.li
-                key={doc.id}
-                exit={{ height: 0, opacity: 0, overflow: "hidden" }}
-                transition={{ duration: 0.2 }}
-                className="border-b border-line"
-              >
-                <Row
-                  doc={doc}
-                  title={title}
-                  isShared={isShared}
-                  now={now}
-                  onRename={(to) => rename(doc.id, title, to)}
-                  onDelete={() => remove(doc.id, title)}
-                />
-              </motion.li>
-            );
-          })}
+          {visible.map((doc) => (
+            <motion.li
+              key={doc.id}
+              exit={{ height: 0, opacity: 0, overflow: "hidden" }}
+              transition={{ duration: 0.2 }}
+              className="border-b border-line"
+            >
+              <Row
+                doc={doc}
+                isShared={isShared}
+                now={now}
+                onDelete={(title) => remove(doc.id, title)}
+              />
+            </motion.li>
+          ))}
         </AnimatePresence>
       </ul>
       {visible.length === 0 && (
@@ -90,25 +74,32 @@ export function DocumentList({ documents, isShared = false, now }: Props) {
 
 function Row({
   doc,
-  title,
   isShared,
   now,
-  onRename,
   onDelete,
 }: {
   doc: DocumentSummary;
-  title: string;
   isShared: boolean;
   now: number;
-  onRename: (title: string) => void;
-  onDelete: () => void;
+  onDelete: (title: string) => void;
 }) {
+  const { title, rename } = useRename(doc.id, doc.title);
   const [isRenaming, setIsRenaming] = useState(false);
+  const link = useRef<HTMLAnchorElement>(null);
+  /** Set when a rename ends by keyboard, so focus isn't lost with the input. */
+  const shouldFocusLink = useRef(false);
+  const href = `/documents/${doc.id}`;
+
+  useEffect(() => {
+    if (isRenaming || !shouldFocusLink.current) return;
+    shouldFocusLink.current = false;
+    link.current?.focus();
+  }, [isRenaming]);
 
   const finishRename = (value: string) => {
     setIsRenaming(false);
     const next = value.trim();
-    if (next && next !== title) onRename(next);
+    if (next && next !== title) void rename(next);
   };
 
   return (
@@ -122,8 +113,13 @@ function Row({
           onFocus={(event) => event.target.select()}
           onBlur={(event) => finishRename(event.target.value)}
           onKeyDown={(event) => {
-            if (event.key === "Enter") event.currentTarget.blur();
+            if (event.nativeEvent.isComposing) return;
+            if (event.key === "Enter") {
+              shouldFocusLink.current = true;
+              event.currentTarget.blur();
+            }
             if (event.key === "Escape") {
+              shouldFocusLink.current = true;
               // Removing a focused input can fire blur, which would save.
               event.currentTarget.value = title;
               setIsRenaming(false);
@@ -134,7 +130,8 @@ function Row({
       ) : (
         // The link's ::after covers the row, so all of it is clickable.
         <Link
-          href={`/documents/${doc.id}`}
+          ref={link}
+          href={href}
           className="min-w-0 flex-1 truncate font-medium outline-none after:absolute after:inset-0 focus-visible:after:rounded-md focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-accent"
         >
           {title}
@@ -150,9 +147,10 @@ function Row({
         )}
         <span>
           Edited{" "}
-          <span className="relative">
+          {/* Above the row's link for its tooltip, so it needs its own link. */}
+          <Link href={href} tabIndex={-1} className="relative">
             <RelativeTime date={doc.updatedAt} now={now} />
-          </span>
+          </Link>
         </span>
       </span>
       {!isShared && (
@@ -176,7 +174,7 @@ function Row({
                 <HoldToDelete
                   onDelete={() => {
                     close();
-                    onDelete();
+                    onDelete(title);
                   }}
                 />
               </>

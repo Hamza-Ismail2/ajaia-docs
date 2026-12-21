@@ -18,15 +18,17 @@ export function SavePill({
   status: SaveStatus;
   onRetry: () => void;
 }) {
+  // Opening a document isn't a save, so it doesn't get a time.
+  const [initial] = useState(status);
   // The status whose "Saved" has already settled into a time.
   const [settled, setSettled] = useState<{ status: SaveStatus; at: string }>();
 
   useEffect(() => {
-    if (status.kind !== "saved") return;
+    if (status.kind !== "saved" || status === initial) return;
     const at = formatTime(new Date());
     const timer = setTimeout(() => setSettled({ status, at }), SETTLE_MS);
     return () => clearTimeout(timer);
-  }, [status]);
+  }, [status, initial]);
 
   const isError = status.kind === "retrying" || status.kind === "failed";
   const settledAt = settled?.status === status ? settled.at : null;
