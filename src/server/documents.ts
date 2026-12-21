@@ -5,7 +5,12 @@ import {
   titleSchema,
   type DocContent,
 } from "@/lib/validation";
-import type { DocumentRecord, DocumentRepo, DocumentSummary } from "./repo";
+import type {
+  DocumentListItem,
+  DocumentRecord,
+  DocumentRepo,
+  DocumentSummary,
+} from "./repo";
 import type { Result } from "./result";
 
 export type DocumentView = {
@@ -34,28 +39,28 @@ const updateSchema = z
     message: "Nothing to update.",
   });
 
-const invalid = (error: z.ZodError) =>
+export const invalid = (error: z.ZodError) =>
   ({
     ok: false,
     error: "INVALID",
     message: error.issues[0]?.message ?? "Invalid request.",
   }) as const;
 
-const forbidden = (action: string) =>
+export const forbidden = (action: string) =>
   ({
     ok: false,
     error: "FORBIDDEN",
     message: `Only the owner can ${action} this document.`,
   }) as const;
 
-const notFound = {
+export const notFound = {
   ok: false,
   error: "NOT_FOUND",
   message: "This document doesn't exist or you don't have access.",
 } as const;
 
 /** Unknown and inaccessible documents look the same, so IDs aren't leaked. */
-async function findVisible(
+export async function findVisible(
   repo: DocumentRepo,
   userId: string,
   documentId: string,
@@ -67,11 +72,20 @@ async function findVisible(
 export async function listDocuments(
   repo: DocumentRepo,
   userId: string,
-): Promise<{ owned: DocumentSummary[]; shared: DocumentSummary[] }> {
+): Promise<{ owned: DocumentListItem[]; shared: DocumentSummary[] }> {
   const documents = await repo.listForUser(userId);
   return {
     owned: documents.filter((doc) => doc.ownerId === userId),
-    shared: documents.filter((doc) => doc.ownerId !== userId),
+    // How many others have access is the owner's business.
+    shared: documents
+      .filter((doc) => doc.ownerId !== userId)
+      .map(({ id, title, ownerId, owner, updatedAt }) => ({
+        id,
+        title,
+        ownerId,
+        owner,
+        updatedAt,
+      })),
   };
 }
 
